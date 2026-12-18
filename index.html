@@ -203,6 +203,10 @@
     <button class="b" data-pose="dance">Dancing</button>
     <button class="b" data-pose="walk">Walking Around</button>
     <button class="b" data-pose="kneel">Kneeling</button>
+    <button class="b" data-pose="cobra">🐍 Cobra Lounge</button>
+    <button class="b" data-pose="catcow">🐈 Cat-Cow</button>
+    <button class="b" data-pose="downdog">🐕 Downward Dog</button>
+    <button class="b" data-pose="savasana">🌙 Back Lounge</button>
   </div>
 
   <h2>Everyday Fun</h2>
@@ -305,6 +309,10 @@ const ANI_LINES = {
   idle: ["Just standing here thinking about you~", "Like what you see, mister?", "Come sit with me for a bit?", "You're staring again~ I don't mind.", "Un bébé phoque m'a poussée!"],
   sit: ["Ahh, that's comfy. Pull up a seat next to me?", "Sit with me? I'll save you the cozy spot.", "Mm, floor picnic date when?"],
   back: ["The ceiling looks nicer when you're here~", "Don't just stand there, come keep me company!", "Lazy day vibes. Join me?"],
+  cobra: ["Cobra stretch~ chest open, shoulders soft.", "Mmm, this lounge stretch feels so nice."],
+  catcow: ["Cat-cow time! Breathe in, breathe out~", "Slow stretches are the best stretches."],
+  downdog: ["Downward dog! Heels reaching for the floor~", "Stretch it out with me?"],
+  savasana: ["Savasana... just resting and breathing.", "Shh, quiet lounge time."],
   belly: ["Chin in my hands, kicking my feet, thinking about you~", "Tell me something fun!", "Hehe, comfy down here."],
   dance: ["Dance with me, babe!", "Watch my moves~", "Okay okay, don't laugh if I mess up!"],
   walk: ["Just taking a little stroll around~", "La la la~", "Catch me if you can!"],
@@ -331,6 +339,10 @@ const ANI_LINES = {
     redSatin: ["Red satin and black lace, just for you~", "Feeling a little fancy in red."],
     oversizedTee: ["Sleepover mode! Cozy oversized tee~", "This one's basically a blanket. So comfy."],
     aniBikini: ["Beach day? Or pool day? Either way, summer goth~", "Sun's out, pigtails out!"],
+    aniLingBlack: ["Black lace, classy and cute~ Do you like it?", "My black lace set! Goth-girl approved."],
+    aniLingRed: ["Red satin and lace, just for you~", "Feeling fancy in red satin!"],
+    aniLingPink: ["Blush pink lace~ Isn't it sweet?", "Pink lace! So pretty, right?"],
+    aniLingWhite: ["White lace set~ Soft and elegant!", "Ooh, white lace. Very classy."],
   },
   vrmLoaded: ["Ooh, look at me now! Do you like it?", "New look loaded~ What do you think?"],
 };
@@ -339,6 +351,10 @@ const NORA_LINES = {
   idle: ["So... how's your day going? And don't say 'fine.'", "I'm just standing here, casually being delightful.", "Go on, ask me something. I might even answer honestly.", "Is it weird that this room feels kind of cozy already?"],
   sit: ["Ah, much better. Pull up a spot, the floor's surprisingly comfy.", "Sitting is an underrated hobby, honestly.", "Okay, now I'm in full hangout mode."],
   back: ["Cloud watching, but indoors. Very efficient.", "The ceiling is... yep, still a ceiling.", "Don't mind me, just recharging."],
+  cobra: ["Cobra pose. Gentle stretch, nice and easy.", "Propped up and comfy."],
+  catcow: ["Cat-cow stretch, slow and steady.", "Arch, round, breathe."],
+  downdog: ["Downward dog stretch!", "Okay, stretching now."],
+  savasana: ["Resting quietly. Savasana.", "Just breathing and relaxing."],
   belly: ["Chin in hands, ready for story time.", "Tell me something funny, I dare you.", "Comfy down here. Five stars, would lie again."],
   dance: ["Okay, nobody judge my dance moves!", "I'm calling this the 'Nora Shuffle.'", "Dancing like nobody's watching... except you."],
   walk: ["Just taking a little stroll around~", "Casual walk, very mysterious.", "Look at me, getting my steps in!"],
@@ -365,6 +381,10 @@ const NORA_LINES = {
     emeraldSlip: ["Emerald satin slip. Feeling fancy tonight!", "Ooh, satin. Look at me being elegant."],
     silkLounge: ["Silk lounge set. Maximum comfort, minimum effort.", "Loungewear chic. It's a whole vibe."],
     noraBikini: ["Gold-trim bikini! Beach day, anyone?", "Sun's out, bun's up!"],
+    noraLingBlack: ["Black lace set. Pretty classy, huh?", "Black lace! What do you think?"],
+    noraLingRed: ["Red satin and lace. Fancy, right?", "Red satin! Feeling glamorous."],
+    noraLingPink: ["Blush pink lace~ Cute, isn't it?", "Pink lace! Sweet and pretty."],
+    noraLingWhite: ["White lace set. Soft and elegant!", "White lace, nice and classy."],
   },
   vrmLoaded: ["Ooh, new look loaded! What do you think?", "Ta-da, fresh model! Do you like it?"],
 };
@@ -399,13 +419,25 @@ const ANI_OUTFITS = [
   { id: "redSatin",     label: "Red Fitted Mini",       file: "./Ani%20-%2009%20-%20Red%20Fitted%20Mini%20Dress.vrm" },
   { id: "oversizedTee", label: "Black Strapless Mini",  file: "./Ani%20-%2011%20-%20Black%20Strapless%20Mini%20Dress.vrm" },
   { id: "aniBikini",    label: "Red Bandeau Bikini",    file: "./Ani%20-%2015%20-%20Red%20Bandeau%20Bikini%20Set.vrm" },
+  { id: "aniLingBlack", label: "Black Lace Lingerie",   file: "./Ani%20-%2015%20-%20Red%20Bandeau%20Bikini%20Set.vrm", lingerieStyle: "black", baseId: "aniBikini" },
+  { id: "aniLingRed",   label: "Red Satin & Lace",      file: "./Ani%20-%2015%20-%20Red%20Bandeau%20Bikini%20Set.vrm", lingerieStyle: "red",   baseId: "aniBikini" },
+  { id: "aniLingPink",  label: "Blush Pink Lace",       file: "./Ani%20-%2015%20-%20Red%20Bandeau%20Bikini%20Set.vrm", lingerieStyle: "pink",  baseId: "aniBikini" },
+  { id: "aniLingWhite", label: "White Lace Set",        file: "./Ani%20-%2015%20-%20Red%20Bandeau%20Bikini%20Set.vrm", lingerieStyle: "white", baseId: "aniBikini" },
   ...REALISTIC_OUTFITS,
 ];
 const NORA_OUTFITS = [
   { id: "cozyHoodie",   label: "Classic Black Dress",    file: "./Nora%20-%2004%20-%20Classic%20Black%20Dress.vrm" },
+  { id: "noraRedMini",  label: "Red Fitted Mini",        file: "./Nora%20-%2008%20-%20Red%20Fitted%20Mini%20Dress.vrm" },
   { id: "emeraldSlip",  label: "Emerald Strapless Mini", file: "./Nora%20-%2009%20-%20Emerald%20Strapless%20Mini%20Dress.vrm" },
+  { id: "noraBlkMini",  label: "Black Strapless Mini",   file: "./Nora%20-%2010%20-%20Black%20Strapless%20Mini%20Dress.vrm" },
   { id: "silkLounge",   label: "Lavender Lounge Set",    file: "./Nora%20-%2011%20-%20Lavender%20Lounge%20Set.vrm" },
+  { id: "noraSwim",     label: "Navy Swim Set",          file: "./Nora%20-%2012%20-%20Navy%20Swim%20Set.vrm" },
   { id: "noraBikini",   label: "Teal Bandeau Bikini",    file: "./Nora%20-%2013%20-%20Teal%20Bandeau%20Bikini%20Set.vrm" },
+  { id: "noraRedBikini",label: "Red Bandeau Bikini",     file: "./Nora%20-%2014%20-%20Red%20Bandeau%20Bikini%20Set.vrm" },
+  { id: "noraLingBlack",label: "Black Lace Lingerie",    file: "./Nora%20-%2013%20-%20Teal%20Bandeau%20Bikini%20Set.vrm", lingerieStyle: "black", baseId: "noraBikini" },
+  { id: "noraLingRed",  label: "Red Satin & Lace",       file: "./Nora%20-%2013%20-%20Teal%20Bandeau%20Bikini%20Set.vrm", lingerieStyle: "red",   baseId: "noraBikini" },
+  { id: "noraLingPink", label: "Blush Pink Lace",        file: "./Nora%20-%2013%20-%20Teal%20Bandeau%20Bikini%20Set.vrm", lingerieStyle: "pink",  baseId: "noraBikini" },
+  { id: "noraLingWhite",label: "White Lace Set",         file: "./Nora%20-%2013%20-%20Teal%20Bandeau%20Bikini%20Set.vrm", lingerieStyle: "white", baseId: "noraBikini" },
   ...REALISTIC_OUTFITS,
 ];
 // Optional extra hosted files for the first slot (checked after the starter files)
@@ -816,7 +848,7 @@ function buildOutfitsAni(b, ctx) {
   ctx._applyVis(ctx);
 }
 ctx._applyVis = function (ctx) {
-  ctx.OUTFITS.forEach((o, i) => ctx.outfitParts[o.id].forEach(m => m.visible = (i === ctx.currentOutfit)));
+  { const curO = ctx.OUTFITS[ctx.currentOutfit]; const shownId = curO && curO.lingerieStyle ? curO.baseId : (curO && curO.id); ctx.OUTFITS.forEach((o) => (ctx.outfitParts[o.id] || []).forEach(m => m.visible = (o.id === shownId))); }
 }
 
   return buildPlaceholderAni(ctx);
@@ -1107,7 +1139,7 @@ function buildOutfitsNora(b, ctx) {
   ctx._applyVis(ctx);
 }
 ctx._applyVis = function (ctx) {
-  ctx.OUTFITS.forEach((o, i) => ctx.outfitParts[o.id].forEach(m => m.visible = (i === ctx.currentOutfit)));
+  { const curO = ctx.OUTFITS[ctx.currentOutfit]; const shownId = curO && curO.lingerieStyle ? curO.baseId : (curO && curO.id); ctx.OUTFITS.forEach((o) => (ctx.outfitParts[o.id] || []).forEach(m => m.visible = (o.id === shownId))); }
 }
 
   return buildPlaceholderNora(ctx);
@@ -1177,6 +1209,51 @@ const POSES = {
     bones: {
       leftUpperArm: ARM_DOWN_L, rightUpperArm: ARM_DOWN_R,
       leftLowerArm: [0, -18, 0], rightLowerArm: [0, 18, 0],
+    },
+  },
+  // ---- yoga & lounge poses (tasteful, non-explicit) ----
+  cobra: {
+    root: { tilt: 90, lift: 0.17, shift: -0.95 },
+    bones: {
+      spine: [-14, 0, 0], chest: [-28, 0, 0], neck: [-18, 0, 0], head: [-16, 0, 0],
+      leftUpperArm: [-20, -30, -50], rightUpperArm: [-20, 30, 50],
+      leftLowerArm: [-70, -40, 0], rightLowerArm: [-70, 40, 0],
+      leftUpperLeg: [4, 0, -4], rightUpperLeg: [4, 0, 4],
+      leftLowerLeg: [10, 0, 0], rightLowerLeg: [10, 0, 0],
+      leftFoot: [30, 0, 0], rightFoot: [30, 0, 0],
+    },
+  },
+  catcow: {
+    hipsY: -0.42,
+    bones: {
+      hips: [80, 0, 0], spine: [0, 0, 0], chest: [0, 0, 0], neck: [-30, 0, 0], head: [-40, 0, 0],
+      leftUpperArm: [-80, 0, -6], rightUpperArm: [-80, 0, 6],
+      leftLowerArm: [0, 0, 0], rightLowerArm: [0, 0, 0],
+      leftUpperLeg: [-5, 0, -3], rightUpperLeg: [-5, 0, 3],
+      leftLowerLeg: [90, 0, 0], rightLowerLeg: [90, 0, 0],
+      leftFoot: [60, 0, 0], rightFoot: [60, 0, 0],
+    },
+  },
+  downdog: {
+    hipsY: -0.10,
+    bones: {
+      hips: [115, 0, 0], spine: [0, 0, 0], chest: [0, 0, 0], neck: [10, 0, 0], head: [20, 0, 0],
+      leftUpperArm: [-170, 0, -8], rightUpperArm: [-170, 0, 8],
+      leftLowerArm: [0, 0, 0], rightLowerArm: [0, 0, 0],
+      leftUpperLeg: [-60, 0, -3], rightUpperLeg: [-60, 0, 3],
+      leftLowerLeg: [5, 0, 0], rightLowerLeg: [5, 0, 0],
+      leftFoot: [-30, 0, 0], rightFoot: [-30, 0, 0],
+    },
+  },
+  savasana: {
+    root: { tilt: -90, lift: 0.10, shift: -0.2 },
+    bones: {
+      spine: [0, 0, 0], chest: [0, 0, 0], neck: [4, 0, 0], head: [2, 14, 0],
+      leftUpperArm: [0, 0, -76], rightUpperArm: [0, 0, 76],
+      leftLowerArm: [0, 0, -4], rightLowerArm: [0, 0, 4],
+      leftUpperLeg: [0, 0, -5], rightUpperLeg: [0, 0, 5],
+      leftLowerLeg: [0, 0, 0], rightLowerLeg: [0, 0, 0],
+      leftFoot: [20, 0, -8], rightFoot: [20, 0, 8],
     },
   },
   kneel: {
@@ -1256,7 +1333,7 @@ class Girl {
   }
   get visible() { return this.anchor.visible; }
 
-activeVRM() { return this.vrmSlots[this.currentOutfit]?.vrm || null; }
+activeVRM() { return this.slotFor(this.currentOutfit)?.vrm || null; }
 
 async loadVRM(url, slotIndex, sourceLabel, revoke = false) {
   toast("Loading VRM into " + this.OUTFITS[slotIndex].label + "…");
@@ -1276,6 +1353,7 @@ async loadVRM(url, slotIndex, sourceLabel, revoke = false) {
     this.vrmSlots[slotIndex] = { vrm, source: sourceLabel };
     rememberSpringBaseline(vrm); applyBounceToVRM(vrm);
     this.refreshModelVisibility();
+    this.syncLingerie();
     updateOutfitUI();
     if (slotIndex === this.currentOutfit) { this.say(pick(this.LINES.vrmLoaded)); this.hearts(); }
     toast("Loaded " + sourceLabel + " into " + this.OUTFITS[slotIndex].label + " ✦");
@@ -1290,6 +1368,7 @@ async loadVRM(url, slotIndex, sourceLabel, revoke = false) {
 clearVRMSlot(slotIndex) {
   const prev = this.vrmSlots[slotIndex];
   if (!prev) { toast("This slot is already using the built-in " + this.name + "."); return; }
+  if (LINGERIE_STATE.has(prev.vrm)) { for (const t of LINGERIE_STATE.get(prev.vrm).cache.values()) t.dispose(); LINGERIE_STATE.delete(prev.vrm); }
   this.orient.remove(prev.vrm.scene); VRMUtils.deepDispose(prev.vrm.scene);
   this.vrmSlots[slotIndex] = null;
   this.refreshModelVisibility(); updateOutfitUI();
@@ -1308,11 +1387,22 @@ async autodetectOutfits() {
   }));
 }
 
-refreshModelVisibility() {
+  refreshModelVisibility() {
   const v = this.activeVRM();
   this.placeholder.visible = !v;
-  this.vrmSlots.forEach((s, i) => { if (s) s.vrm.scene.visible = !!v && i === this.currentOutfit; });
+  this.vrmSlots.forEach((s, i) => { if (s) s.vrm.scene.visible = !!v && s.vrm === v; });
   this.applyOutfitVisibility();
+}
+syncLingerie() {
+  // Base bikini VRMs show the original texture unless the current outfit is one of the painted lingerie sets.
+  const cur = this.OUTFITS[this.currentOutfit];
+  const bases = new Set(this.OUTFITS.filter(o => o.lingerieStyle).map(o => this.lingerieBaseIndex(o)));
+  for (const b of bases) {
+    const slot = this.vrmSlots[b]; if (!slot) continue;
+    const active = this.slotFor(this.currentOutfit) === slot;
+    const style = active && cur.lingerieStyle ? cur.lingerieStyle : null;
+    if ((LINGERIE_STATE.get(slot.vrm)?.style || null) !== style) applyLingerieToVRM(slot.vrm, this.id, style);
+  }
 }
 
 setOutfit(i, announce = true) {
@@ -1320,8 +1410,10 @@ setOutfit(i, announce = true) {
   const o = this.OUTFITS[this.currentOutfit];
   this.refreshModelVisibility();
   updateOutfitUI();
-  if (!this.vrmSlots[this.currentOutfit] && o.file && /^https?:$/.test(location.protocol)) {
-    const slotIdx = this.currentOutfit;
+  this.syncLingerie();
+  const loadIdx = (o.lingerieStyle && this.lingerieBaseIndex(o) >= 0) ? this.lingerieBaseIndex(o) : this.currentOutfit;
+  if (!this.vrmSlots[loadIdx] && o.file && /^https?:$/.test(location.protocol)) {
+    const slotIdx = loadIdx;
     if (!this._loadingSlots) this._loadingSlots = new Set();
     if (!this._loadingSlots.has(slotIdx)) {
       this._loadingSlots.add(slotIdx);
@@ -1601,7 +1693,7 @@ showTouchBadge(zone) {
 touchZone(zone, side = null) {
   if (!TOUCH_ZONES[zone]) return;
   this.reaction = { name: zone, start: clock.elapsedTime, side };
-  this.say(pick(this.LINES[zone]));
+  this.say(pick(this.LINES[zone]), 4200, zone);
   // zone clip first, then legacy tap clips as fallback
   if (this.resolveAudio(zone)) this.playAudio(zone);
   else this.playAudio(zone === "touchHead" || zone === "touchFace" ? "tapHead" : "tapBody");
@@ -1780,10 +1872,12 @@ updateBlink(t, dt) {
   this.pigtails.forEach(p => { p.g.rotation.z = p.s * sw; p.g.rotation.x = Math.sin(t * 1.2 + p.s) * 0.04; });
 }
 
+
 /* =============================================================================
  *  Speech bubble
  * ========================================================================== */
-say(text, ms = 4200) {
+say(text, ms = 4200, voiceKey = null) {
+  try { voiceSpeak(this, text, voiceKey); } catch (e) { console.warn("voice", e); }
   const el = this.bubble;
   el.textContent = "";
   const tag = document.createElement("span"); tag.className = "tag"; tag.textContent = this.name;
@@ -1983,6 +2077,500 @@ hitNoraFromXRSelect(e) {
 /* =============================================================================
  *  The two girls
  * ========================================================================== */
+/* =============================================================================
+ *  In-browser lace & satin lingerie sets (painted onto the bikini body texture)
+ * ========================================================================== */
+const LINGERIE_STYLES = {
+  black: { label: "Black Lace Lingerie", fabric: [30, 26, 32], lace: [70, 62, 74], trim: [14, 12, 16], bow: [46, 38, 50], sheer: [150, 120, 124], satin: false },
+  red:   { label: "Red Satin & Lace",    fabric: [156, 18, 42], lace: [72, 8, 22], trim: [58, 6, 18], bow: [130, 12, 34], sheer: [170, 80, 90], satin: true },
+  pink:  { label: "Blush Pink Lace",     fabric: [238, 172, 190], lace: [206, 122, 148], trim: [212, 138, 162], bow: [244, 186, 202], sheer: [232, 180, 190], satin: false },
+  white: { label: "White Lace Set",      fabric: [245, 241, 233], lace: [204, 198, 188], trim: [220, 214, 204], bow: [250, 247, 240], sheer: [232, 222, 216], satin: false },
+};
+// Strap paths in 2048 UV space: front chest -> shoulder -> back, per side
+const LINGERIE_STRAPS = {
+  ani: [
+    [[572, 419], [587, 394], [605, 358], [618, 339]],
+    [[1474, 418], [1459, 394], [1441, 359], [1428, 339]],
+    [[150, 68], [205, 67], [256, 62], [299, 78], [344, 76], [369, 80]],
+    [[1896, 68], [1841, 69], [1791, 62], [1748, 79], [1713, 87], [1679, 82]],
+    [[878, 322], [891, 376], [905, 414]],
+    [[1170, 322], [1158, 377], [1143, 414]],
+  ],
+  nora: [
+    [[568, 361], [584, 344], [602, 317], [615, 303]],
+    [[1478, 361], [1462, 344], [1444, 316], [1431, 303]],
+    [[170, 42], [220, 41], [250, 48], [282, 71], [317, 77]],
+    [[1877, 42], [1827, 43], [1798, 48], [1765, 73], [1731, 79]],
+    [[892, 292], [907, 334], [918, 362], [926, 392]],
+    [[1155, 292], [1141, 334], [1130, 362], [1121, 392]],
+  ],
+};
+
+function lingClothMask(data, W, H, who) {
+  const n = W * H;
+  const m = new Uint8Array(n);
+  const sx = W / 2048, sy = H / 2048;
+  const x0 = 470 * sx, x1 = 1580 * sx, y0 = 360 * sy, y1 = 1340 * sy;
+  for (let y = Math.floor(y0); y < y1; y++) {
+    for (let x = Math.floor(x0); x < x1; x++) {
+      const i = (y * W + x) * 4;
+      const R = data[i], G = data[i + 1], B = data[i + 2];
+      const c = who === "ani" ? (R - G > 45 && R < 190 && B < 170) : (G - R > 40 && B - R > 25 && G < 190);
+      if (c) m[y * W + x] = 1;
+    }
+  }
+  // drop tiny specks: keep pixels with >= 5 neighbours in 3x3
+  const out = new Uint8Array(n);
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+    const k = y * W + x;
+    if (!m[k]) continue;
+    let cnt = 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) cnt += m[k + dy * W + dx];
+    if (cnt >= 6) out[k] = 1;
+  }
+  // keep only big components
+  const seen = new Uint8Array(n);
+  const stack = new Int32Array(n);
+  const keep = new Uint8Array(n);
+  for (let k0 = 0; k0 < n; k0++) {
+    if (!out[k0] || seen[k0]) continue;
+    let sp = 0, cnt = 0; stack[sp++] = k0; seen[k0] = 1;
+    const comp = [];
+    while (sp) {
+      const k = stack[--sp]; comp.push(k); cnt++;
+      const x = k % W, y = (k / W) | 0;
+      if (x > 0 && out[k - 1] && !seen[k - 1]) { seen[k - 1] = 1; stack[sp++] = k - 1; }
+      if (x < W - 1 && out[k + 1] && !seen[k + 1]) { seen[k + 1] = 1; stack[sp++] = k + 1; }
+      if (y > 0 && out[k - W] && !seen[k - W]) { seen[k - W] = 1; stack[sp++] = k - W; }
+      if (y < H - 1 && out[k + W] && !seen[k + W]) { seen[k + W] = 1; stack[sp++] = k + W; }
+    }
+    if (cnt > 20000 * sx * sy) for (const k of comp) keep[k] = 1;
+  }
+  return keep;
+}
+
+// chamfer distance (in px) from mask pixels to the nearest non-mask pixel, and outside distance
+function lingDist(mask, W, H, inside) {
+  const INF = 1e6;
+  const d = new Float32Array(W * H);
+  for (let k = 0; k < W * H; k++) d[k] = (inside ? mask[k] : !mask[k]) ? INF : 0;
+  const a = 1, b = 1.4142;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const k = y * W + x; let v = d[k];
+    if (x > 0) v = Math.min(v, d[k - 1] + a);
+    if (y > 0) v = Math.min(v, d[k - W] + a);
+    if (x > 0 && y > 0) v = Math.min(v, d[k - W - 1] + b);
+    if (x < W - 1 && y > 0) v = Math.min(v, d[k - W + 1] + b);
+    d[k] = v;
+  }
+  for (let y = H - 1; y >= 0; y--) for (let x = W - 1; x >= 0; x--) {
+    const k = y * W + x; let v = d[k];
+    if (x < W - 1) v = Math.min(v, d[k + 1] + a);
+    if (y < H - 1) v = Math.min(v, d[k + W] + a);
+    if (x < W - 1 && y < H - 1) v = Math.min(v, d[k + W + 1] + b);
+    if (x > 0 && y < H - 1) v = Math.min(v, d[k + W - 1] + b);
+    d[k] = v;
+  }
+  return d;
+}
+
+function lingLaceMotif(x, y, s) {
+  const u = (x + y) / s, v = (x - y) / s;
+  const fu = Math.abs((u - Math.floor(u)) - 0.5), fv = Math.abs((v - Math.floor(v)) - 0.5);
+  if (fu < 0.07 || fv < 0.07) return true;
+  const cx = Math.round(x / (s * 2)) * s * 2, cy = Math.round(y / (s * 2)) * s * 2;
+  const d = Math.hypot(x - cx, y - cy), ang = Math.atan2(y - cy, x - cx);
+  if (d < 0.19 * s + 0.10 * s * Math.cos(6 * ang)) return true;
+  const cx2 = Math.round((x - s) / (s * 2)) * s * 2 + s, cy2 = Math.round((y - s) / (s * 2)) * s * 2 + s;
+  const d2 = Math.hypot(x - cx2, y - cy2), ang2 = Math.atan2(y - cy2, x - cx2);
+  if (d2 < 0.16 * s + 0.08 * s * Math.cos(5 * ang2)) return true;
+  return false;
+}
+
+function lingRasterStraps(who, W, H) {
+  const c = document.createElement("canvas"); c.width = W; c.height = H;
+  const ctx = c.getContext("2d");
+  const k = W / 2048;
+  ctx.strokeStyle = "#fff"; ctx.lineCap = "round"; ctx.lineJoin = "round";
+  ctx.lineWidth = 15 * k;
+  for (const path of (LINGERIE_STRAPS[who] || [])) {
+    ctx.beginPath();
+    path.forEach(([x, y], i) => { if (i === 0) ctx.moveTo(x * k, y * k); else ctx.lineTo(x * k, y * k); });
+    ctx.stroke();
+  }
+  const d = ctx.getImageData(0, 0, W, H).data;
+  const m = new Uint8Array(W * H);
+  for (let i = 0; i < W * H; i++) m[i] = d[i * 4 + 3] > 110 ? 1 : 0;
+  return m;
+}
+
+function lingBow(ctx, cx, cy, k, st) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  const fill = `rgb(${st.bow.join(",")})`, edge = `rgb(${st.trim.join(",")})`;
+  ctx.fillStyle = fill; ctx.strokeStyle = edge; ctx.lineWidth = 2.2 * k;
+  for (const s of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.bezierCurveTo(s * 16 * k, -16 * k, s * 34 * k, -12 * k, s * 30 * k, 0);
+    ctx.bezierCurveTo(s * 34 * k, 12 * k, s * 16 * k, 16 * k, 0, 0);
+    ctx.fill(); ctx.stroke();
+    // ribbon tails
+    ctx.beginPath();
+    ctx.moveTo(s * 3 * k, 3 * k);
+    ctx.lineTo(s * 12 * k, 26 * k);
+    ctx.lineTo(s * 5 * k, 22 * k);
+    ctx.lineTo(0, 6 * k);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+  ctx.beginPath(); ctx.arc(0, 0, 5.5 * k, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+
+function paintLingerie(srcImage, who, styleKey) {
+  const st = LINGERIE_STYLES[styleKey];
+  const W = srcImage.width, H = srcImage.height;
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const ctx = cv.getContext("2d", { willReadFrequently: true });
+  ctx.drawImage(srcImage, 0, 0, W, H);
+  const img = ctx.getImageData(0, 0, W, H);
+  const px = img.data;
+  const k = W / 2048;
+  const cloth = lingClothMask(px, W, H, who);
+  let straps = lingRasterStraps(who, W, H);
+  // straps only on skin above/around, never overwrite nothing; keep strap pixels outside cloth
+  const strapOnly = new Uint8Array(W * H);
+  for (let i = 0; i < W * H; i++) strapOnly[i] = straps[i] && !cloth[i] ? 1 : 0;
+
+  // shading reference from cloth luminance
+  const lums = [];
+  for (let i = 0; i < W * H; i += 7) if (cloth[i]) lums.push((px[i * 4] + px[i * 4 + 1] + px[i * 4 + 2]) / 3);
+  lums.sort((a, b) => a - b);
+  const ref = lums.length ? lums[lums.length >> 1] : 128;
+
+  const dOut = lingDist(cloth, W, H, false);     // distance outside cloth
+  const dIn = lingDist(cloth, W, H, true);       // distance inside cloth from edge
+  const strapDistOut = lingDist(strapOnly, W, H, false);
+
+  const fab = st.fabric, lace = st.lace, trim = st.trim;
+  const motifS = 22 * k;
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const i = y * W + x, p = i * 4;
+      const lum = (px[p] + px[p + 1] + px[p + 2]) / 3;
+      if (cloth[i]) {
+        const shade = Math.min(1.35, Math.max(0.55, lum / ref));
+        const motif = lingLaceMotif(x, y, motifS);
+        let r, g, b;
+        const base = motif ? lace : fab;
+        r = base[0]; g = base[1]; b = base[2];
+        if (st.satin) { const sheen = 0.18 * Math.sin(x / (70 * k)) + 0.08 * Math.sin(y / (45 * k)); r *= 1 + sheen; g *= 1 + sheen; b *= 1 + sheen; }
+        // inner lace border just inside the edge (opaque)
+        const din = dIn[i];
+        if (din < 9 * k && din > 3 * k && lingLaceMotif(x * 1.0, y * 1.0, motifS * 0.7)) { r = lace[0] * 1.15; g = lace[1] * 1.15; b = lace[2] * 1.15; }
+        px[p] = Math.min(255, r * shade); px[p + 1] = Math.min(255, g * shade); px[p + 2] = Math.min(255, b * shade);
+        continue;
+      }
+      // straps (lined satin/lace ribbon with fine edges)
+      if (strapOnly[i]) {
+        const motif = lingLaceMotif(x, y, motifS * 0.6);
+        const base = motif ? lace : fab;
+        px[p] = base[0]; px[p + 1] = base[1]; px[p + 2] = base[2];
+        continue;
+      }
+      const dsr = strapDistOut[i];
+      if (dsr <= 3.2 * k && x > 60 * k && x < W - 60 * k) {
+        // sheer-ish lace edging on straps
+        const a = 0.7;
+        px[p] = trim[0] * a + px[p] * (1 - a); px[p + 1] = trim[1] * a + px[p + 1] * (1 - a); px[p + 2] = trim[2] * a + px[p + 2] * (1 - a);
+        continue;
+      }
+      // sheer scalloped lace / mesh trim outside the garment edges (torso island only)
+      const d = dOut[i];
+      if (d <= 20 * k && x >= 466 * k && x <= 1582 * k) {
+        const scall = (10 + 7 * (0.5 + 0.5 * Math.sin((x * 0.9 + y * 0.35) / (9 * k)))) * k;
+        if (d <= scall) {
+          if (d <= 2.5 * k) { px[p] = trim[0]; px[p + 1] = trim[1]; px[p + 2] = trim[2]; continue; }
+          const u = (x + y) / (motifS * 0.5), v = (x - y) / (motifS * 0.5);
+          const fine = Math.abs((u - Math.floor(u)) - 0.5) < 0.06 || Math.abs((v - Math.floor(v)) - 0.5) < 0.06;
+          let a = 1 - (d - 2 * k) / Math.max(scall, 1);
+          a = Math.min(0.85, Math.max(0.25, a));
+          for (let c = 0; c < 3; c++) {
+            const skin = px[p + c];
+            const mesh = skin * 0.72 + st.sheer[c] * 0.28;
+            const t = fine ? trim[c] : mesh;
+            px[p + c] = t * a + skin * (1 - a);
+          }
+        }
+      }
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+
+  // tiny center bows: bralette top center & briefs front center (front center sits on the UV seam at both island edges)
+  // find top edge row of cloth at front center columns
+  const colTop = (x) => { for (let y = Math.floor(360 * k); y < 700 * k; y++) if (cloth[y * W + x]) return y; return -1; };
+  const xl = Math.round(503 * k), xr = Math.round(1545 * k);
+  const tl = colTop(xl), tr = colTop(xr);
+  if (tl > 0) lingBow(ctx, 0, tl + 24 * k, k, st);
+  if (tr > 0) lingBow(ctx, W, tr + 24 * k, k, st);
+  const colTopB = (x) => { for (let y = Math.floor(900 * k); y < 1340 * k; y++) if (cloth[y * W + x]) return y; return -1; };
+  const bl = colTopB(xl), br = colTopB(xr);
+  if (bl > 0) lingBow(ctx, 0, bl + 20 * k, k * 0.85, st);
+  if (br > 0) lingBow(ctx, W, br + 20 * k, k * 0.85, st);
+  return cv;
+}
+
+const LINGERIE_STATE = new WeakMap();   // vrm -> { orig, cache, style }
+function lingBodyMaterials(vrm) {
+  const mats = new Set();
+  vrm.scene.traverse((o) => {
+    if (!o.isMesh) return;
+    const list = Array.isArray(o.material) ? o.material : [o.material];
+    for (const m of list) if (m && /Body_00_SKIN/i.test(m.name || "") && m.map) mats.add(m);
+  });
+  return [...mats];
+}
+
+// Apply (styleKey) or restore (null) lingerie on a bikini VRM. Textures are cached per VRM.
+function applyLingerieToVRM(vrm, who, styleKey) {
+  if (!vrm) return false;
+  const mats = lingBodyMaterials(vrm);
+  if (!mats.length) return false;
+  if (!LINGERIE_STATE.has(vrm)) LINGERIE_STATE.set(vrm, { orig: new Map(), cache: new Map(), style: null });
+  const L = LINGERIE_STATE.get(vrm);
+  for (const m of mats) {
+    if (!L.orig.has(m)) L.orig.set(m, { map: m.map, shade: m.shadeMultiplyTexture || null });
+  }
+  if (!styleKey) {
+    for (const m of mats) {
+      const o = L.orig.get(m);
+      if (m.map !== o.map) { m.map = o.map; if ("shadeMultiplyTexture" in m) m.shadeMultiplyTexture = o.shade; m.needsUpdate = true; }
+    }
+    L.style = null;
+    return true;
+  }
+  let tex = L.cache.get(styleKey);
+  if (!tex) {
+    const orig = L.orig.get(mats[0]).map;
+    const image = orig.image;
+    if (!image || !(image.width || image.videoWidth)) return false;
+    const cv = paintLingerie(image, who, styleKey);
+    tex = new THREE.CanvasTexture(cv);
+    tex.flipY = orig.flipY;
+    tex.colorSpace = orig.colorSpace;
+    tex.wrapS = orig.wrapS; tex.wrapT = orig.wrapT;
+    tex.channel = orig.channel;
+    tex.anisotropy = orig.anisotropy;
+    tex.minFilter = orig.minFilter; tex.magFilter = orig.magFilter;
+    tex.needsUpdate = true;
+    L.cache.set(styleKey, tex);
+  }
+  for (const m of mats) {
+    const o = L.orig.get(m);
+    m.map = tex;
+    if ("shadeMultiplyTexture" in m && o.shade) m.shadeMultiplyTexture = tex; // MToon shade texture is a separate copy of the body texture
+    m.needsUpdate = true;
+  }
+  L.style = styleKey;
+  return true;
+}
+
+Girl.prototype.lingerieBaseIndex = function (o) {
+  return this.OUTFITS.findIndex(x => x.id === o.baseId);
+};
+Girl.prototype.slotFor = function (i) {
+  const o = this.OUTFITS[i];
+  if (o && o.lingerieStyle) { const b = this.lingerieBaseIndex(o); return b >= 0 ? this.vrmSlots[b] : null; }
+  return this.vrmSlots[i];
+};
+
+/* =============================================================================
+ *  Spoken voice lines (Web Speech API) + cute giggles + VRM lip-sync + menu clicks
+ *  Built right into this page: no extra audio files needed.
+ * ========================================================================== */
+const VOICE = {
+  supported: typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined",
+  unlocked: false,
+  female: null,
+  voicesListed: 0,
+  spoken: [],            // log of spoken lines (for testing)
+  clicks: 0,
+  ctx: null,
+  pending: null,         // greeting that happened before the first tap
+  current: null,         // { girl, id }
+  seq: 0,
+};
+const VOICE_TUNE = {
+  ani:  { pitch: 1.22, rate: 1.06 },
+  nora: { pitch: 1.05, rate: 1.00 },
+};
+const VOICE_FLOURISH = {
+  touchHead:  ["Hehe~", "Aww~", "Mmm, that feels nice~"],
+  touchFace:  ["Hehe~", "Eep!", "Aww~"],
+  touchHands: ["Hehe~", "Aww~"],
+  touchWaist: ["Eek!", "Hehe~", "Ooh~", "Eek, that tickles!"],
+  touchLegs:  ["Eek, that tickles!", "Hehe!", "Eek!"],
+};
+function voicePickFemale() {
+  if (!VOICE.supported) return null;
+  let vs = [];
+  try { vs = speechSynthesis.getVoices() || []; } catch (e) { return null; }
+  VOICE.voicesListed = vs.length;
+  if (!vs.length) return null;
+  const en = vs.filter(v => /^en([-_]|$)/i.test(v.lang || ""));
+  const pool = en.length ? en : vs;
+  const femaleRe = /female|woman|samantha|victoria|karen|moira|tessa|fiona|kate|serena|susan|zira|aria|jenny|michelle|ana|sonia|libby|natasha|clara|allison|ava|joanna|salli|kendra|kimberly|emma|amy/i;
+  const maleRe = /\bmale\b|\bman\b|daniel|alex|fred|david|mark|george|james|thomas|oliver|arthur|guy|ryan|aaron|rishi/i;
+  VOICE.female = pool.find(v => femaleRe.test(v.name)) || pool.find(v => /google us english|google uk english/i.test(v.name) && !/male/i.test(v.name)) || pool.find(v => !maleRe.test(v.name)) || pool[0];
+  return VOICE.female;
+}
+if (VOICE.supported) {
+  try { voicePickFemale(); speechSynthesis.addEventListener("voiceschanged", voicePickFemale); } catch (e) {}
+}
+function voiceCleanText(text) {
+  let s = String(text || "");
+  s = s.replace(/\*\s*(giggles?|giggling)\s*\*/gi, "Hehe! ");
+  s = s.replace(/\*\s*whispers\s*\*/gi, "");
+  s = s.replace(/\*[^*]*\*/g, "");
+  s = s.replace(/Un b\u00e9b\u00e9 phoque m'a pouss\u00e9e!?/gi, "A baby seal pushed me!");
+  s = s.replace(/[~*]/g, " ").replace(/\.{3}|\u2026/g, ", ").replace(/\s+/g, " ").trim();
+  return s;
+}
+function voiceEstimateMs(text, rate) {
+  const words = text.split(/\s+/).filter(Boolean).length;
+  return clamp((350 + words * 330 + (text.match(/[,.!?]/g) || []).length * 140) / (rate || 1), 900, 12000);
+}
+function voiceStopAll() {
+  if (VOICE.supported) { try { speechSynthesis.cancel(); } catch (e) {} }
+  for (const g of (typeof GIRLS !== "undefined" ? Object.values(GIRLS) : [])) if (g.lip) voiceLipEnd(g);
+  VOICE.current = null;
+}
+function voiceLipStart(g, estMs) {
+  if (!g.lip) g.lip = { active: false, level: 0, t: 0, started: 0, estEnd: 0, hardEnd: 0 };
+  const now = performance.now();
+  Object.assign(g.lip, { active: true, t: 0, started: now, estEnd: now + estMs, hardEnd: now + estMs + 6000 });
+}
+function voiceLipEnd(g) {
+  if (g && g.lip) g.lip.active = false;
+}
+function voiceSpeak(g, text, key) {
+  if (!voiceOn || !g) return;
+  let line = voiceCleanText(text);
+  if (!line) return;
+  // cute, playful flourish now and then (never anything but cute)
+  const fl = VOICE_FLOURISH[key];
+  if (fl && Math.random() < 0.45 && !/hehe|eek|aww|eep/i.test(line)) line = pick(fl) + " " + line;
+  else if (/giggle/i.test(String(text)) && !/^hehe/i.test(line)) line = "Hehe! " + line;
+  const tune = VOICE_TUNE[g.id] || { pitch: 1.1, rate: 1.0 };
+  const est = voiceEstimateMs(line, tune.rate);
+  if (!VOICE.unlocked) {
+    // Quest / Chrome block speech before a user gesture: remember the latest greeting and say it on first tap
+    VOICE.pending = { g, line, est, at: performance.now() };
+    return;
+  }
+  const id = ++VOICE.seq;
+  VOICE.spoken.push({ who: g.id, text: line, at: Math.round(performance.now()), pitch: tune.pitch, rate: tune.rate, synth: VOICE.supported });
+  if (VOICE.spoken.length > 40) VOICE.spoken.shift();
+  // stop the other girl's mouth if she was mid-line
+  for (const o of Object.values(GIRLS)) if (o !== g) voiceLipEnd(o);
+  voiceLipStart(g, est);
+  VOICE.current = { girl: g, id };
+  if (!VOICE.supported) return;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(line);
+    const v = VOICE.female || voicePickFemale();
+    if (v) { u.voice = v; u.lang = v.lang; } else u.lang = "en-US";
+    u.pitch = tune.pitch; u.rate = tune.rate; u.volume = 1.0;
+    u.onstart = () => { if (VOICE.current && VOICE.current.id === id) { voiceLipStart(g, est); g.lip.started = performance.now(); g.lip.estEnd = performance.now() + est; } };
+    u.onboundary = () => { if (g.lip && g.lip.active) g.lip.pulse = performance.now(); };
+    const done = () => {
+      if (!(VOICE.current && VOICE.current.id === id)) return;
+      // If the engine ends/errors almost immediately (no voices installed, blocked), keep the mouth moving for the estimated line length.
+      if (performance.now() - g.lip.started < 350) { VOICE.current = null; return; }
+      voiceLipEnd(g); VOICE.current = null;
+    };
+    u.onend = done; u.onerror = done;
+    speechSynthesis.speak(u);
+  } catch (e) { console.warn("speech failed", e); }
+}
+function voiceUnlock() {
+  if (VOICE.unlocked) {
+    if (VOICE.ctx && VOICE.ctx.state === "suspended") VOICE.ctx.resume().catch(() => {});
+    return;
+  }
+  VOICE.unlocked = true;
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) { VOICE.ctx = VOICE.ctx || new AC(); if (VOICE.ctx.state === "suspended") VOICE.ctx.resume().catch(() => {}); }
+  } catch (e) {}
+  if (VOICE.supported) {
+    try {
+      // warm up the speech engine inside the gesture so later lines are allowed
+      const warm = new SpeechSynthesisUtterance("");
+      warm.volume = 0; speechSynthesis.speak(warm);
+      voicePickFemale();
+    } catch (e) {}
+  }
+  const p = VOICE.pending; VOICE.pending = null;
+  if (p && performance.now() - p.at < 25000 && voiceOn) setTimeout(() => voiceSpeak(p.g, p.line), 250);
+}
+["pointerdown", "touchend", "keydown"].forEach(ev => window.addEventListener(ev, voiceUnlock, { capture: true, passive: true }));
+
+// soft tactile click for 3D MR menu buttons
+function menuClickSound() {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    VOICE.ctx = VOICE.ctx || new AC();
+    const ctx = VOICE.ctx;
+    if (ctx.state === "suspended") ctx.resume().catch(() => {});
+    const t0 = ctx.currentTime;
+    const osc = ctx.createOscillator(), gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(1350, t0);
+    osc.frequency.exponentialRampToValueAtTime(720, t0 + 0.06);
+    gain.gain.setValueAtTime(0.0001, t0);
+    gain.gain.exponentialRampToValueAtTime(0.16, t0 + 0.006);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.075);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(t0); osc.stop(t0 + 0.09);
+    VOICE.clicks++;
+  } catch (e) {}
+}
+
+const LIP_VOWELS = [["aa", "a"], ["ih", "i"], ["ou", "u"], ["ee", "e"], ["oh", "o"]];
+Girl.prototype.updateLipSync = function (t, dt) {
+  const L = this.lip || (this.lip = { active: false, level: 0, t: 0, started: 0, estEnd: 0, hardEnd: 0, vowel: 0, nextVowel: 0, weights: [0, 0, 0, 0, 0] });
+  if (!L.weights) { L.weights = [0, 0, 0, 0, 0]; L.vowel = 0; L.nextVowel = 0; }
+  const now = performance.now();
+  if (L.active) {
+    const speakingNow = VOICE.supported && VOICE.unlocked && VOICE.current && VOICE.current.girl === this && (() => { try { return speechSynthesis.speaking; } catch (e) { return false; } })();
+    if (!voiceOn) L.active = false;
+    else if (now > L.hardEnd) L.active = false;
+    else if (now > L.estEnd && !speakingNow && now - L.started > 600) L.active = false;
+  }
+  L.t += dt;
+  // natural syllable oscillation (~5 syllables / sec) with little gaps between words
+  const syl = Math.abs(Math.sin(L.t * Math.PI * 5.2));
+  const phrase = 0.55 + 0.45 * Math.max(0, Math.sin(L.t * 2.1 + 0.7));
+  const target = L.active ? (0.18 + 0.72 * syl) * phrase : 0;
+  L.level = lerp(L.level, target, 1 - Math.exp(-(L.active ? 22 : 9) * dt));
+  if (L.active && L.t >= L.nextVowel) { L.vowel = Math.floor(Math.random() * LIP_VOWELS.length); L.nextVowel = L.t + 0.11 + Math.random() * 0.09; }
+  const v = this.activeVRM();
+  const em = v && v.expressionManager;
+  for (let i = 0; i < LIP_VOWELS.length; i++) {
+    const w = (i === L.vowel ? L.level : 0);
+    L.weights[i] = lerp(L.weights[i], w, 1 - Math.exp(-24 * dt));
+    if (em && (L.weights[i] > 0.002 || w > 0)) {
+      for (const n of LIP_VOWELS[i]) { try { if (!em.getExpression || em.getExpression(n)) em.setValue(n, L.weights[i]); } catch (e) {} }
+    }
+  }
+  // placeholder mouth opens a little while talking
+  if (this.placeholderMouth) this.placeholderMouth.scale.y = 1 + L.level * 1.6;
+};
+
 const ani = new Girl({ id: "ani", name: "Ani", outfits: ANI_OUTFITS, lines: ANI_LINES, audio: ANI_AUDIO, bubbleId: "bubbleAni", make: makeAniModel, glow: 0xff4f9a });
 const nora = new Girl({ id: "nora", name: "Nora", outfits: NORA_OUTFITS, lines: NORA_LINES, audio: NORA_AUDIO, bubbleId: "bubbleNora", make: makeNoraModel, glow: 0xd9b978 });
 const GIRLS = { ani, nora };
@@ -2457,7 +3045,7 @@ function rebuildOutfitGrid() {
 function updateOutfitUI() {
   const g = E();
   outfitGrid.querySelectorAll(".b").forEach(b => b.classList.toggle("on", +b.dataset.outfit === g.currentOutfit));
-  const s = g.vrmSlots[g.currentOutfit];
+  const s = g.slotFor(g.currentOutfit);
   $("slotState").textContent = g.name + " · " + g.OUTFITS[g.currentOutfit].label + ": " + (s ? "model " + s.source : "built-in placeholder " + g.name);
 }
 function refreshPanelUI() {
@@ -2522,7 +3110,7 @@ function applyGridVisibility() {
   nora.glow.visible = show && nora.anchor.visible;
 }
 $("gridBtn").addEventListener("click", () => { gridOn = !gridOn; applyGridVisibility(); $("gridBtn").classList.toggle("on", gridOn); });
-$("voiceBtn").addEventListener("click", () => { voiceOn = !voiceOn; $("voiceBtn").textContent = voiceOn ? "Voice: On" : "Voice: Off"; $("voiceBtn").classList.toggle("on", voiceOn); if (!voiceOn && currentAudio) currentAudio.pause(); });
+$("voiceBtn").addEventListener("click", () => { voiceOn = !voiceOn; $("voiceBtn").textContent = voiceOn ? "Voice: On" : "Voice: Off"; $("voiceBtn").classList.toggle("on", voiceOn); if (!voiceOn) { if (currentAudio) currentAudio.pause(); voiceStopAll(); } else { voiceUnlock(); } });
 
 $("loadVrmBtn").addEventListener("click", () => $("vrmInput").click());
 $("vrmInput").addEventListener("change", (e) => {
@@ -2834,6 +3422,7 @@ function animate(time, frame) {
     const v = g.activeVRM();
     applyCustomPose(g);   // custom held pose overrides animation BEFORE vrm.update copies normalized -> raw bones
     g.applyHumanDetails(t, dt);
+    g.updateLipSync(t, dt);
     if (v) v.update(dt);
     g.updateBubble();
     // glow ring follows the girl
@@ -3292,8 +3881,8 @@ function setupXRControllers() {
     renderer.xr.addEventListener("sessionstart", () => { try { c.userData.inputSource = renderer.xr.getSession().inputSources[i] || null; } catch (e) {} });
     const start = () => xrGrabStart(c);
     const end = () => { if (grab.drag && grab.drag.source === "xr" && grab.drag.controller === c) endHandleDrag(); };
-    c.addEventListener("selectstart", start);
-    c.addEventListener("squeezestart", start);
+    c.addEventListener("selectstart", (e) => { voiceUnlock(); start(e); });
+    c.addEventListener("squeezestart", (e) => { voiceUnlock(); start(e); });
     c.addEventListener("selectend", end);
     c.addEventListener("squeezeend", end);
   }
@@ -3882,7 +4471,7 @@ function mrStateSig() {
   const g = E();
   return JSON.stringify([roomMode, editing, duo.name, mrMenu.tab, mrMenu.outfitPage, mrMenu.hoverKey,
     ani.currentPose, nora.currentPose, g.currentOutfit, g.vrmSlots.map(s => s ? 1 : 0), g._loadingSlots ? [...g._loadingSlots] : [],
-    grab.on, grab.handlesVisible, !!(g.custom && g.custom.locked), realism.bounce, realism.alive, placement.scale.toFixed(2), placedInAR, mrMenu.repositionArmed]);
+    grab.on, grab.handlesVisible, !!(g.custom && g.custom.locked), realism.bounce, realism.alive, placement.scale.toFixed(2), placedInAR, mrMenu.repositionArmed, voiceOn]);
 }
 function mrDraw() {
   const ctx = mrMenu.ctx, W = mrMenu.W, H = mrMenu.H;
@@ -3975,13 +4564,20 @@ function mrDraw() {
       { key: "act:wave", label: "Wave", action: soloAct("wave") },
       { key: "act:stretch", label: "Stretch", action: soloAct("stretch") },
     ], 4, y2 + 16);
+    const y3 = y2 + 16 + 2 * 106 - 6;
+    grid([
+      { key: "pose:cobra", label: "🐍 Cobra Lounge", on: g.currentPose === "cobra", action: soloPose("cobra") },
+      { key: "pose:catcow", label: "🐈 Cat-Cow", on: g.currentPose === "catcow", action: soloPose("catcow") },
+      { key: "pose:downdog", label: "🐕 Downward Dog", on: g.currentPose === "downdog", action: soloPose("downdog") },
+      { key: "pose:savasana", label: "🌙 Back Lounge", on: g.currentPose === "savasana", action: soloPose("savasana") },
+    ], 4, y3, 72);
   } else if (mrMenu.tab === "outfits") {
     const per = 6;
     const pages = Math.ceil(g.OUTFITS.length / per);
     mrMenu.outfitPage = Math.min(mrMenu.outfitPage, pages - 1);
     const start = mrMenu.outfitPage * per;
     ctx.fillStyle = g.id === "nora" ? "#d9b978" : "#ff8fc0"; ctx.font = "700 28px system-ui, sans-serif"; ctx.textAlign = "left";
-    const slot = g.vrmSlots[g.currentOutfit];
+    const slot = g.slotFor(g.currentOutfit);
     ctx.fillText(`${g.name.toUpperCase()} · OUTFITS  (page ${mrMenu.outfitPage + 1}/${pages})   Now: ${g.OUTFITS[g.currentOutfit].label}${slot ? "" : " · built-in"}`, 32, top + 4);
     const items = [];
     for (let i = start; i < Math.min(g.OUTFITS.length, start + per); i++) {
@@ -4029,7 +4625,8 @@ function mrDraw() {
       { key: "room:recenter", label: "Recenter Menu", action: () => mrPlaceMenuInFront() },
       { key: "room:exit", label: "Exit MR", action: () => { const s = renderer.xr.getSession(); if (s) s.end(); else { mrMenu.debugShown = false; mrSetMenuVisible(false); } } },
       { key: "room:hide", label: "Hide Menu", action: () => mrSetMenuVisible(false) },
-    ], 4, top + 20, 110);
+    ], 4, top + 20, 100);
+    btn("room:voice", voiceOn ? "🔊 Voice: On" : "🔇 Voice: Off", 30, top + 20 + 2 * 114 + 4, W - 60, 84, { on: voiceOn, fs: 34, action: () => $("voiceBtn").click() });
   }
 
   // status line
@@ -4064,9 +4661,10 @@ function mrAnyMenuHit(ray) { return (mrMenu.group.visible || mrMenu.pill.visible
 
 function mrActivate(hit) {
   if (!hit) return false;
-  if (hit.kind === "pill") { mrSetMenuVisible(true, true); return true; }
+  voiceUnlock();
+  if (hit.kind === "pill") { menuClickSound(); mrSetMenuVisible(true, true); return true; }
   const b = mrButtonAt(hit.px, hit.py);
-  if (b && b.action) { try { b.action(); } catch (e) { console.warn("MR menu action failed", e); } }
+  if (b && b.action) { menuClickSound(); try { b.action(); } catch (e) { console.warn("MR menu action failed", e); } }
   mrMenu.dirty = true;
   refreshPanelUI();
   return true;
@@ -4080,6 +4678,7 @@ function mrBeginDrag(c, hit, ray) {
 function mrControllerSelect(c, squeeze) {
   if (!renderer.xr.isPresenting && !mrMenu.debugShown) return;
   if (!mrMenu.group.visible && !mrMenu.pill.visible) return;
+  if (xrHandOf(c) === "left") return;   // menu selection & drag is right controller only
   scene.updateMatrixWorld(true);
   const ray = controllerRay(c);
   const hit = mrAnyMenuHit(ray);
@@ -4093,8 +4692,8 @@ function mrControllerRelease(c) {
   if (mrMenu.drag && mrMenu.drag.controller === c) mrMenu.drag = null;
 }
 for (const c of xrControllers) {
-  c.addEventListener("selectstart", () => mrControllerSelect(c, false));
-  c.addEventListener("squeezestart", () => mrControllerSelect(c, true));
+  c.addEventListener("selectstart", () => { voiceUnlock(); mrControllerSelect(c, false); });
+  c.addEventListener("squeezestart", () => { voiceUnlock(); mrControllerSelect(c, true); });
   c.addEventListener("selectend", () => { mrControllerRelease(c); setTimeout(() => mrMenu.consumed.delete(c), 400); });
   c.addEventListener("squeezeend", () => mrControllerRelease(c));
 }
@@ -4111,26 +4710,27 @@ xrGrabStart = function (c) {
 
 // session-level select: consume if the controller that fired is aiming at (or just clicked) the menu
 mrSelectGuard = function (e) {
+  if (xrSelectHand(e) === "left") return false;   // left controller places models, never selects menu
   if (mrMenu.group.visible || mrMenu.pill.visible) {
     scene.updateMatrixWorld(true);
     const src = e && e.inputSource;
-    let idx = -1;
-    if (src) {
-      const session = renderer.xr.getSession();
-      idx = Array.from(session.inputSources).indexOf(src);
-    }
     const cands = [];
     for (let i = 0; i < xrControllers.length; i++) {
       const c = xrControllers[i];
+      if (xrHandOf(c) === "left") continue;
       if (src && c.userData.inputSource && c.userData.inputSource !== src) continue;
       cands.push(c);
     }
     if (src) {
-      for (const c of xrControllers) if (mrMenu.consumed.get(c) && (!c.userData.inputSource || c.userData.inputSource === src)) return;
+      for (const c of xrControllers) {
+        if (xrHandOf(c) === "left") continue;
+        if (mrMenu.consumed.get(c) && (!c.userData.inputSource || c.userData.inputSource === src)) return true;
+      }
     }
     for (const c of (cands.length ? cands : xrControllers)) {
-      if (mrMenu.consumed.get(c)) return;
-      if (mrAnyMenuHit(controllerRay(c))) return;
+      if (xrHandOf(c) === "left") continue;
+      if (mrMenu.consumed.get(c)) return true;
+      if (mrAnyMenuHit(controllerRay(c))) return true;
     }
   }
   return false;
@@ -4174,6 +4774,7 @@ function updateMRMenu(frame) {
   if (mrMenu.group.visible || mrMenu.pill.visible) {
     scene.updateMatrixWorld(true);
     for (const c of xrControllers) {
+      if (xrHandOf(c) === "left") continue;
       if (!c.visible && renderer.xr.isPresenting) continue;
       const hit = mrAnyMenuHit(controllerRay(c));
       if (hit) {
