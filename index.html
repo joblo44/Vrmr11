@@ -171,7 +171,7 @@
     <button class="b small" id="resetPoseBtn">Reset Pose</button>
   </div>
   <p class="hint" id="grabStatus">Turn on Grab &amp; Pose to show the selected girl's skeleton handles.</p>
-  <p class="hint">Handles: <b>Head</b> turn/tilt · <b>Chest</b> lean/arch · <b>Hips</b> move/height · <b>Hands</b> &amp; <b>Feet</b> with natural elbow/knee bend. Hide Handles keeps the pose held.</p>
+  <p class="hint">Handles: <b>Head</b> turn/tilt · <b>Chest</b> lean/arch · <b>Hips</b> move/height · <b>Hands</b> &amp; <b>Feet</b> with natural elbow/knee bend. Hide Handles keeps the pose held. In MR: <b>Left</b> trigger places the girls · <b>Right</b> grip/trigger grabs handles &amp; touches · <b>B/Y</b> menu.</p>
 
 
   <h2>Realism / Spring Physics ✦</h2>
@@ -2716,9 +2716,43 @@ function onXRSelect(e) {
 let lastUiTouch = 0;
 document.addEventListener("pointerdown", (e) => { if (e.target.closest("#panel,#topbar,#showPanel")) lastUiTouch = performance.now(); }, true);
 const _origSelect = onXRSelect;
+let mrSelectGuard = null;   // set by the 3D MR menu: returns true when the select is aimed at the menu
+function xrSelectHand(e) {
+  const src = e && e.inputSource;
+  if (src && (src.handedness === "left" || src.handedness === "right")) return src.handedness;
+  // fall back to the connected controller that owns this input source
+  if (src) for (const c of xrControllers) if (c.userData.inputSource === src && (c.userData.handedness === "left" || c.userData.handedness === "right")) return c.userData.handedness;
+  return (src && src.handedness) || "none";
+}
 function guardedSelect(e) {
   if (performance.now() - lastUiTouch < 600) return;
-  _origSelect(e);
+  if (mrSelectGuard && mrSelectGuard(e)) return;       // aiming at / just clicked the 3D MR menu
+  const hand = xrSelectHand(e);
+  if (hand === "left") {
+    // LEFT trigger: place / reposition on the floor only (never touch, never pose)
+    if (!placedInAR) {
+      if (placeFromReticle()) { placedInAR = true; setStatus("mr", "Mixed Reality · left trigger moves them, right trigger touches / poses"); heartsBetween(4); }
+      return;
+    }
+    if (placeFromReticle()) setStatus("mr", "Mixed Reality · left trigger moves them, right trigger touches / poses");
+    return;
+  }
+  if (hand === "right") {
+    // RIGHT trigger: grab handles (handled on the controller) + touch zones. NEVER moves the models on the floor.
+    const src = e && e.inputSource;
+    for (const c of xrControllers) {
+      const mine = !src || !c.userData.inputSource || c.userData.inputSource === src || c.userData.handedness === "right";
+      if (!mine) continue;
+      if (grab.drag && grab.drag.source === "xr" && grab.drag.controller === c) return;   // grabbed a handle
+      if (xrGrabLog.lastController === c && performance.now() - xrGrabLog.lastAt < 500) return;
+    }
+    if (placedInAR) {
+      const touch = hitBothFromXRSelect(e);
+      if (touch) handleTouch(touch.girl, touch.zone, touch.side);
+    }
+    return;
+  }
+  _origSelect(e);   // non-handed input (screen tap in phone AR): original touch-first, then place
 }
 
 function updateHitTest(frame) {
@@ -2809,7 +2843,9 @@ function animate(time, frame) {
   }
 
   updateXRDrag();
+  updateXRHandleHover();
   updateHandlePositions();
+  updateMRMenu(frame);
   if (renderer.xr.isPresenting) updateHitTest(frame);
   else controls.update();
 
@@ -2882,10 +2918,10 @@ scene.add(grabGroup);
 const handleMeshes = {};
 for (const h of GRAB_HANDLES) {
   const m = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 18),
-    new THREE.MeshBasicMaterial({ color: h.color, transparent: true, opacity: 0.92, depthTest: false }));
+    new THREE.MeshBasicMaterial({ color: h.color, transparent: true, opacity: 0.13, depthTest: false, depthWrite: false }));
   m.renderOrder = 20;
   const halo = new THREE.Mesh(new THREE.SphereGeometry(1.55, 20, 14),
-    new THREE.MeshBasicMaterial({ color: h.color, transparent: true, opacity: 0.25, depthTest: false, depthWrite: false }));
+    new THREE.MeshBasicMaterial({ color: h.color, transparent: true, opacity: 0.04, depthTest: false, depthWrite: false }));
   halo.renderOrder = 19;
   m.add(halo);
   m.userData.handle = h;
@@ -2895,14 +2931,14 @@ for (const h of GRAB_HANDLES) {
 }
 const skelGeo = new THREE.BufferGeometry();
 skelGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(SKEL_LINES.length * 6), 3));
-const skelLines = new THREE.LineSegments(skelGeo, new THREE.LineBasicMaterial({ color: 0x66f2ff, transparent: true, opacity: 0.95, depthTest: false }));
+const skelLines = new THREE.LineSegments(skelGeo, new THREE.LineBasicMaterial({ color: 0x66f2ff, transparent: true, opacity: 0.10, depthTest: false, depthWrite: false }));
 skelLines.renderOrder = 18;
 skelLines.frustumCulled = false;
 skelLines.visible = false;
 grabGroup.add(skelLines);
 const jointDots = {};
 for (const n of ["neck", "leftUpperArm", "leftLowerArm", "rightUpperArm", "rightLowerArm", "leftUpperLeg", "leftLowerLeg", "rightUpperLeg", "rightLowerLeg", "spine"]) {
-  const d = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial({ color: 0xfff1c9, transparent: true, opacity: 0.8, depthTest: false }));
+  const d = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial({ color: 0xfff1c9, transparent: true, opacity: 0.09, depthTest: false, depthWrite: false }));
   d.renderOrder = 19; d.visible = false;
   grabGroup.add(d);
   jointDots[n] = d;
@@ -3132,7 +3168,9 @@ function updateHandlePositions() {
     const base = 0.032 * ws;
     const active = (grab.drag && grab.drag.id === h.id) || (grab.hover === h.id);
     m.scale.setScalar(active ? base * 1.45 : base);
-    m.material.opacity = active ? 1 : 0.88;
+    m.material.opacity = active ? 0.5 : 0.13;
+    const halo = m.children[0];
+    if (halo && halo.material) halo.material.opacity = active ? 0.2 : 0.04;
   }
   skelLines.visible = vis;
   for (const n in jointDots) jointDots[n].visible = vis;
@@ -3239,10 +3277,19 @@ function setupXRControllers() {
     const rayLine = new THREE.Line(rayGeo, new THREE.LineBasicMaterial({ color: 0xffd1e6, transparent: true, opacity: 0.6 }));
     c.add(rayLine);
     c.userData.rayLine = rayLine;
+    c.userData.handedness = "none";
+    c.addEventListener("connected", (e) => {
+      const h = (e.data && e.data.handedness) || "none";
+      c.userData.handedness = h;
+      c.userData.inputSource = e.data || null;
+      rayLine.material.color.set(h === "left" ? 0x4fe3e0 : h === "right" ? 0xff6fb5 : 0xffd1e6);
+    });
+    c.addEventListener("disconnected", () => { c.userData.handedness = "none"; c.userData.inputSource = null; rayLine.material.color.set(0xffd1e6); });
     scene.add(c);
     const grip = renderer.xr.getControllerGrip(i);
     scene.add(grip);
     xrControllers.push(c);
+    renderer.xr.addEventListener("sessionstart", () => { try { c.userData.inputSource = renderer.xr.getSession().inputSources[i] || null; } catch (e) {} });
     const start = () => xrGrabStart(c);
     const end = () => { if (grab.drag && grab.drag.source === "xr" && grab.drag.controller === c) endHandleDrag(); };
     c.addEventListener("selectstart", start);
@@ -3259,7 +3306,10 @@ function controllerRay(c) {
   const dir = new THREE.Vector3(0, 0, -1).applyMatrix4(_cm).normalize();
   return new THREE.Ray(origin, dir);
 }
+function xrHandOf(c) { return (c && c.userData && (c.userData.handedness || (c.userData.inputSource && c.userData.inputSource.handedness))) || "none"; }
+const xrGrabLog = { lastController: null, lastAt: 0 };
 function xrGrabStart(c) {
+  if (xrHandOf(c) === "left") return;            // left controller is for placing only
   if (!grab.on || !grab.handlesVisible || grab.drag) return;
   scene.updateMatrixWorld(true);
   const ray = controllerRay(c);
@@ -3275,10 +3325,31 @@ function xrGrabStart(c) {
   if (!best) return;
   const g = grabGirl(); if (!g) return;
   beginHandleDrag(g, best.userData.handle.id, "xr");
+  xrGrabLog.lastController = c; xrGrabLog.lastAt = performance.now();
   grab.drag.controller = c;
   grab.drag.distance = bestP.clone().sub(ray.origin).length();
   grab.drag.offset = bestP.clone().sub(ray.origin.clone().addScaledVector(ray.direction, grab.drag.distance));
   c.userData.grabbing = true;
+}
+// Right controller laser hovering a handle gives it the gentle opacity boost
+function updateXRHandleHover() {
+  if (!renderer.xr.isPresenting || !grab.on || !grab.handlesVisible) return;
+  if (grab.drag) { grab.hover = grab.drag.id; return; }
+  scene.updateMatrixWorld(true);
+  let best = null, bestD = Infinity;
+  for (const c of xrControllers) {
+    if (xrHandOf(c) === "left" || !c.visible) continue;
+    if ((mrMenu.group.visible || mrMenu.pill.visible) && mrAnyMenuHit(controllerRay(c))) continue;
+    const ray = controllerRay(c);
+    for (const m of Object.values(handleMeshes)) {
+      if (!m.visible) continue;
+      const p = new THREE.Vector3(); m.getWorldPosition(p);
+      if (p.clone().sub(ray.origin).dot(ray.direction) < 0) continue;
+      const dist = ray.distanceToPoint(p);
+      if (dist < Math.max(m.scale.x * 2.5, 0.06) && dist < bestD) { bestD = dist; best = m; }
+    }
+  }
+  grab.hover = best ? best.userData.handle.id : null;
 }
 function updateXRDrag() {
   const d = grab.drag;
@@ -3705,7 +3776,510 @@ Girl.prototype.applyHumanDetails = function (t, dt) {
   }
 };
 
+
+/* =============================================================================
+ *  Floating 3D In-MR Menu — CanvasTexture panel + controller laser interaction
+ *  Shown automatically in immersive-ar (Quest Browser hides the HTML HUD there).
+ *  Hidden on desktop/phone unless toggled with M or window.__toggleXRMenu().
+ * ========================================================================== */
+const mrMenu = {
+  group: new THREE.Group(),
+  panel: null, pill: null, cursor: null,
+  canvas: null, ctx: null, tex: null,
+  visible: false, debugShown: false,
+  tab: "moves", outfitPage: 0,
+  buttons: [], hover: null, hoverKey: null,
+  consumed: new WeakMap(),       // controller -> consumed current press
+  drag: null,
+  btnPrev: new Map(),
+  W: 1280, H: 900, PW: 0.80, PH: 0.5625,
+  dirty: true, lastSig: "",
+  repositionArmed: false,
+};
+mrMenu.group.name = "MRMenu";
+scene.add(mrMenu.group);
+{
+  const c = document.createElement("canvas");
+  c.width = mrMenu.W; c.height = mrMenu.H;
+  mrMenu.canvas = c; mrMenu.ctx = c.getContext("2d");
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  mrMenu.tex = tex;
+  const panel = new THREE.Mesh(new THREE.PlaneGeometry(mrMenu.PW, mrMenu.PH), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
+  panel.renderOrder = 40;
+  panel.name = "MRMenuPanel";
+  mrMenu.panel = panel;
+  mrMenu.group.add(panel);
+  const cursor = new THREE.Mesh(new THREE.CircleGeometry(0.009, 24), new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false, transparent: true }));
+  cursor.renderOrder = 45; cursor.visible = false;
+  mrMenu.cursor = cursor;
+  mrMenu.group.add(cursor);
+  // small summon pill
+  const pc = document.createElement("canvas"); pc.width = 256; pc.height = 96;
+  const px = pc.getContext("2d");
+  px.fillStyle = "rgba(20,16,28,0.92)"; px.beginPath(); px.roundRect(4, 4, 248, 88, 44); px.fill();
+  px.strokeStyle = "#ff4f9a"; px.lineWidth = 5; px.stroke();
+  px.fillStyle = "#fff"; px.font = "bold 44px system-ui, sans-serif"; px.textAlign = "center"; px.textBaseline = "middle";
+  px.fillText("☰ Menu", 128, 50);
+  const pt = new THREE.CanvasTexture(pc); pt.colorSpace = THREE.SRGBColorSpace;
+  const pill = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.045), new THREE.MeshBasicMaterial({ map: pt, transparent: true, depthTest: false }));
+  pill.renderOrder = 40; pill.visible = false; pill.name = "MRMenuPill";
+  mrMenu.pill = pill;
+  scene.add(pill);
+  mrMenu.group.visible = false;
+}
+
+function mrViewCamera() { return renderer.xr.isPresenting ? renderer.xr.getCamera() : camera; }
+
+function mrPlaceMenuInFront() {
+  const cam = mrViewCamera();
+  cam.updateWorldMatrix(true, false);
+  const hp = new THREE.Vector3(), hq = new THREE.Quaternion();
+  cam.getWorldPosition(hp); cam.getWorldQuaternion(hq);
+  const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(hq); fwd.y = 0;
+  if (fwd.lengthSq() < 1e-6) fwd.set(0, 0, -1);
+  fwd.normalize();
+  const right = new THREE.Vector3(1, 0, 0).applyQuaternion(hq); right.y = 0; right.normalize();
+  const p = hp.clone().addScaledVector(fwd, 1.0).addScaledVector(right, -0.20);
+  p.y = Math.max(0.6, hp.y - 0.30);
+  mrMenu.group.position.copy(p);
+  mrMenu.group.lookAt(hp.x, p.y + (hp.y - p.y) * 0.5, hp.z);
+  if (!renderer.xr.isPresenting) { mrMenu.group.quaternion.copy(hq); }   // desktop preview faces the screen camera squarely
+  // pill sits lower-left of where the menu would be
+  mrMenu.pill.position.copy(hp).addScaledVector(fwd, 0.75).addScaledVector(right, -0.34);
+  mrMenu.pill.position.y = Math.max(0.5, hp.y - 0.36);
+  mrMenu.pill.lookAt(hp);
+}
+
+function mrSetMenuVisible(v, recenter = true) {
+  mrMenu.visible = !!v;
+  mrMenu.group.visible = mrMenu.visible;
+  const inXR = renderer.xr.isPresenting || mrMenu.debugShown;
+  mrMenu.pill.visible = !mrMenu.visible && inXR;
+  if (mrMenu.visible && recenter) mrPlaceMenuInFront();
+  if (!mrMenu.visible && inXR && !mrMenu.pill.userData.placed) { mrPlaceMenuInFront(); mrMenu.pill.userData.placed = true; }
+  mrMenu.dirty = true;
+}
+function mrToggleMenuSummon() {
+  // B/Y: hidden -> show in front; visible -> hide; if visible but far away -> recenter
+  if (!mrMenu.visible) { mrSetMenuVisible(true, true); return; }
+  const hp = new THREE.Vector3(); mrViewCamera().getWorldPosition(hp);
+  if (mrMenu.group.position.distanceTo(hp) > 2.2) { mrPlaceMenuInFront(); return; }
+  mrSetMenuVisible(false);
+}
+window.__toggleXRMenu = (v) => {
+  const want = v === undefined ? !mrMenu.visible : !!v;
+  mrMenu.debugShown = want || mrMenu.debugShown;
+  if (!want) mrMenu.debugShown = false;
+  mrSetMenuVisible(want, true);
+  return mrMenu.visible;
+};
+
+/* ---------- drawing ---------- */
+function mrRoundRect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+function mrStateSig() {
+  const g = E();
+  return JSON.stringify([roomMode, editing, duo.name, mrMenu.tab, mrMenu.outfitPage, mrMenu.hoverKey,
+    ani.currentPose, nora.currentPose, g.currentOutfit, g.vrmSlots.map(s => s ? 1 : 0), g._loadingSlots ? [...g._loadingSlots] : [],
+    grab.on, grab.handlesVisible, !!(g.custom && g.custom.locked), realism.bounce, realism.alive, placement.scale.toFixed(2), placedInAR, mrMenu.repositionArmed]);
+}
+function mrDraw() {
+  const ctx = mrMenu.ctx, W = mrMenu.W, H = mrMenu.H;
+  const g = E();
+  mrMenu.buttons = [];
+  ctx.clearRect(0, 0, W, H);
+  // glass background
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, "rgba(24,20,32,0.96)"); bg.addColorStop(1, "rgba(12,10,18,0.96)");
+  mrRoundRect(ctx, 6, 6, W - 12, H - 12, 40); ctx.fillStyle = bg; ctx.fill();
+  ctx.lineWidth = 6; ctx.strokeStyle = "rgba(255,120,180,0.75)"; ctx.stroke();
+
+  const btn = (key, label, x, y, w, h, opts = {}) => {
+    const hov = mrMenu.hoverKey === key;
+    mrRoundRect(ctx, x, y, w, h, 18);
+    if (opts.on) {
+      const gr = ctx.createLinearGradient(x, y, x + w, y);
+      gr.addColorStop(0, opts.gold ? "#d9b978" : "#ff4f9a"); gr.addColorStop(1, opts.gold ? "#3fbf92" : "#c9407f");
+      ctx.fillStyle = gr;
+    } else ctx.fillStyle = hov ? "rgba(255,255,255,0.22)" : "rgba(255,255,255,0.08)";
+    ctx.fill();
+    ctx.lineWidth = hov ? 6 : 2;
+    ctx.strokeStyle = hov ? "#ffffff" : "rgba(255,255,255,0.18)";
+    ctx.stroke();
+    ctx.fillStyle = opts.on ? "#ffffff" : "#f3e9f5";
+    let fs = opts.fs || 34;
+    ctx.font = `600 ${fs}px system-ui, -apple-system, Segoe UI, sans-serif`;
+    while (ctx.measureText(label).width > w - 24 && fs > 18) { fs -= 2; ctx.font = `600 ${fs}px system-ui, -apple-system, Segoe UI, sans-serif`; }
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(label, x + w / 2, y + h / 2 + 1);
+    mrMenu.buttons.push({ key, x, y, w, h, action: opts.action });
+  };
+
+  // title bar (drag handle)
+  ctx.fillStyle = "rgba(255,79,154,0.16)";
+  mrRoundRect(ctx, 16, 16, W - 32, 84, 28); ctx.fill();
+  ctx.fillStyle = "#ffd1e6"; ctx.font = "700 40px system-ui, sans-serif"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+  ctx.fillText("✦ Ani & Nora · MR Menu", 44, 58);
+  ctx.fillStyle = "rgba(255,255,255,0.55)"; ctx.font = "500 26px system-ui, sans-serif";
+  ctx.font = "500 24px system-ui, sans-serif"; ctx.fillText("Left: place · Right: touch & pose · B/Y: menu", 560, 60);
+  mrMenu.titleRect = { x: 16, y: 16, w: W - 32 - 170, h: 84 };
+  btn("hide", "Hide", W - 176, 26, 150, 64, { fs: 32, action: () => mrSetMenuVisible(false) });
+
+  // top row: room mode, edit target, tabs
+  let x = 30, y = 116, h = 70;
+  const modes = [["duo", "Duo"], ["ani", "Ani"], ["nora", "Nora"]];
+  modes.forEach(([m, l]) => { btn("mode:" + m, l, x, y, 120, h, { on: roomMode === m, action: () => setRoomMode(m) }); x += 130; });
+  x += 16;
+  btn("edit:ani", "Edit: Ani", x, y, 160, h, { on: editing === "ani", action: () => setEditing("ani") }); x += 170;
+  btn("edit:nora", "Edit: Nora", x, y, 170, h, { on: editing === "nora", gold: true, action: () => setEditing("nora") });
+  y = 200;
+  const tabs = [["moves", "Moves"], ["outfits", "Outfits"], ["pose", "Pose"], ["room", "Room"]];
+  const tw = (W - 60 - 3 * 14) / 4;
+  tabs.forEach(([t, l], i) => btn("tab:" + t, l, 30 + i * (tw + 14), y, tw, 66, { on: mrMenu.tab === t, action: () => { mrMenu.tab = t; } }));
+
+  const top = 290;
+  const grid = (items, cols, y0, bh = 92, gap = 14) => {
+    const bw = (W - 60 - (cols - 1) * gap) / cols;
+    items.forEach((it, i) => {
+      const cx = 30 + (i % cols) * (bw + gap), cy = y0 + Math.floor(i / cols) * (bh + gap);
+      btn(it.key, it.label, cx, cy, bw, bh, it);
+    });
+  };
+  const soloPose = (p) => () => { if (duo.name) endDuo(false); g.savedPose = null; g.setPose(p); refreshPanelUI(); };
+  const soloAct = (a) => () => { if (duo.name) endDuo(true); g.startAction(a); };
+
+  if (mrMenu.tab === "moves") {
+    ctx.fillStyle = "#d9b978"; ctx.font = "700 28px system-ui, sans-serif"; ctx.textAlign = "left";
+    ctx.fillText("TOGETHER", 32, top + 4);
+    grid([
+      { key: "duo:syncDance", label: "💃 Sync Dance", on: duo.name === "syncDance", action: () => startDuo("syncDance") },
+      { key: "duo:slowTease", label: "🌹 Slow Tease", on: duo.name === "slowTease", action: () => startDuo("slowTease") },
+      { key: "duo:hug", label: "🤗 Sweet Hug", on: duo.name === "hug", action: () => startDuo("hug") },
+      { key: "duo:sweetKiss", label: "💋 Sweet Kiss", on: duo.name === "sweetKiss", action: () => startDuo("sweetKiss") },
+      { key: "duo:photoshoot", label: "📸 Photoshoot", on: duo.name === "photoshoot", action: () => startDuo("photoshoot") },
+      { key: "duo:whisper", label: "🤫 Whisper", on: duo.name === "whisper", action: () => startDuo("whisper") },
+      { key: "duo:doubleKiss", label: "😘 Double Kiss", on: duo.name === "doubleKiss", action: () => startDuo("doubleKiss") },
+      { key: "duo:stop", label: "↺ Reset Together", action: () => startDuo("stop") },
+    ], 4, top + 20);
+    const y2 = top + 20 + 2 * 106 + 16;
+    ctx.fillStyle = g.id === "nora" ? "#d9b978" : "#ff8fc0"; ctx.font = "700 28px system-ui, sans-serif"; ctx.textAlign = "left";
+    ctx.fillText(g.name.toUpperCase() + " · POSES & ACTIONS", 32, y2);
+    grid([
+      { key: "pose:idle", label: "Idle", on: g.currentPose === "idle", action: soloPose("idle") },
+      { key: "pose:walk", label: "Walk", on: g.currentPose === "walk", action: soloPose("walk") },
+      { key: "pose:sit", label: "Sit", on: g.currentPose === "sit", action: soloPose("sit") },
+      { key: "pose:dance", label: "Dance", on: g.currentPose === "dance", action: soloPose("dance") },
+      { key: "act:hairFlip", label: "💇‍♀️ Hair Tuck", action: soloAct("hairFlip") },
+      { key: "act:flirtPose", label: "💁‍♀️ Flirt Sway", action: soloAct("flirtPose") },
+      { key: "act:wave", label: "Wave", action: soloAct("wave") },
+      { key: "act:stretch", label: "Stretch", action: soloAct("stretch") },
+    ], 4, y2 + 16);
+  } else if (mrMenu.tab === "outfits") {
+    const per = 6;
+    const pages = Math.ceil(g.OUTFITS.length / per);
+    mrMenu.outfitPage = Math.min(mrMenu.outfitPage, pages - 1);
+    const start = mrMenu.outfitPage * per;
+    ctx.fillStyle = g.id === "nora" ? "#d9b978" : "#ff8fc0"; ctx.font = "700 28px system-ui, sans-serif"; ctx.textAlign = "left";
+    const slot = g.vrmSlots[g.currentOutfit];
+    ctx.fillText(`${g.name.toUpperCase()} · OUTFITS  (page ${mrMenu.outfitPage + 1}/${pages})   Now: ${g.OUTFITS[g.currentOutfit].label}${slot ? "" : " · built-in"}`, 32, top + 4);
+    const items = [];
+    for (let i = start; i < Math.min(g.OUTFITS.length, start + per); i++) {
+      const loading = g._loadingSlots && g._loadingSlots.has(i);
+      const active = i === g.currentOutfit;
+      items.push({ key: "outfit:" + i, label: (active ? "● " : "") + g.OUTFITS[i].label + (loading ? "  ⏳" : ""), on: active, gold: g.id === "nora",
+        action: () => { g.setOutfit(i); refreshPanelUI(); } });
+    }
+    grid(items, 2, top + 22, 104);
+    const yb = top + 22 + 3 * 118 + 6;
+    btn("outfit:prev", "◀ Prev", 30, yb, 240, 76, { action: () => { mrMenu.outfitPage = (mrMenu.outfitPage - 1 + pages) % pages; } });
+    btn("outfit:next", "Next ▶", W - 270, yb, 240, 76, { action: () => { mrMenu.outfitPage = (mrMenu.outfitPage + 1) % pages; } });
+    btn("outfit:builtin", "Use Built-in " + g.name, W / 2 - 200, yb, 400, 76, { fs: 30, action: () => { if (g.clearVRMSlot) g.clearVRMSlot(g.currentOutfit); refreshPanelUI(); } });
+  } else if (mrMenu.tab === "pose") {
+    const locked = !!(g.custom && g.custom.locked);
+    ctx.fillStyle = "#ff8fc0"; ctx.font = "700 28px system-ui, sans-serif"; ctx.textAlign = "left";
+    ctx.fillText("GRAB & POSE · " + g.name.toUpperCase(), 32, top + 4);
+    grid([
+      { key: "grab:toggle", label: grab.on ? "Grab & Pose: On" : "Grab & Pose: Off", on: grab.on, action: () => setGrabMode(!grab.on) },
+      { key: "grab:handles", label: grab.handlesVisible ? "Handles: On" : "Handles: Off", on: grab.handlesVisible, action: () => { grab.handlesVisible = !grab.handlesVisible; updateGrabUI(); } },
+      { key: "grab:lock", label: locked ? "🔒 Pose Held" : "Lock / Hold", on: locked, action: () => $("lockPoseBtn").click() },
+      { key: "grab:reset", label: "Reset Pose", action: () => $("resetPoseBtn").click() },
+    ], 4, top + 20);
+    const y2 = top + 20 + 106 + 20;
+    ctx.fillStyle = "#d9b978"; ctx.fillText("REALISM / SPRING PHYSICS", 32, y2);
+    grid([
+      { key: "phys:0", label: "Physics: Off", on: realism.bounce === 0, action: () => setBounce(0) },
+      { key: "phys:50", label: "Soft", on: realism.bounce === 50, action: () => setBounce(50) },
+      { key: "phys:100", label: "Normal", on: realism.bounce === 100, action: () => setBounce(100) },
+      { key: "phys:200", label: "Bouncy", on: realism.bounce === 200, action: () => setBounce(200) },
+    ], 4, y2 + 16);
+    const y3 = y2 + 16 + 106 + 10;
+    btn("alive", realism.alive ? "Breathe & Blink: On" : "Breathe & Blink: Off", 30, y3, 560, 86, { on: realism.alive, action: () => setAlive(!realism.alive) });
+    ctx.fillStyle = "rgba(255,255,255,0.6)"; ctx.font = "500 28px system-ui, sans-serif"; ctx.textAlign = "left";
+    ctx.fillText(`Bounce ${realism.bounce}%`, 620, y3 + 44);
+  } else if (mrMenu.tab === "room") {
+    ctx.fillStyle = "#d9b978"; ctx.font = "700 28px system-ui, sans-serif"; ctx.textAlign = "left";
+    ctx.fillText(`ROOM · scale ${placement.scale.toFixed(2)}x`, 32, top + 4);
+    grid([
+      { key: "room:scaleDown", label: "Scale −", action: () => { placement.scale = clamp(+(placement.scale - 0.1).toFixed(2), 0.3, 1.2); syncSliders(); } },
+      { key: "room:scaleUp", label: "Scale +", action: () => { placement.scale = clamp(+(placement.scale + 0.1).toFixed(2), 0.3, 1.2); syncSliders(); } },
+      { key: "room:turnL", label: "⟲ Turn Left", action: () => { placement.yaw += D(15); syncSliders(); } },
+      { key: "room:turnR", label: "Turn Right ⟳", action: () => { placement.yaw -= D(15); syncSliders(); } },
+      { key: "room:floor", label: mrMenu.repositionArmed ? "◎ Tap floor to place" : "Reposition Floor", on: mrMenu.repositionArmed, action: () => { mrMenu.repositionArmed = true; placedInAR = false; setStatus("mr", "Mixed Reality · point at the floor and tap to place Ani & Nora"); } },
+      { key: "room:recenter", label: "Recenter Menu", action: () => mrPlaceMenuInFront() },
+      { key: "room:exit", label: "Exit MR", action: () => { const s = renderer.xr.getSession(); if (s) s.end(); else { mrMenu.debugShown = false; mrSetMenuVisible(false); } } },
+      { key: "room:hide", label: "Hide Menu", action: () => mrSetMenuVisible(false) },
+    ], 4, top + 20, 110);
+  }
+
+  // status line
+  ctx.fillStyle = "rgba(255,255,255,0.55)"; ctx.font = "500 24px system-ui, sans-serif"; ctx.textAlign = "center";
+  ctx.fillText(`Editing ${g.name} · ${g.currentPose}${duo.name ? " · " + (DUO_LABEL[duo.name] || duo.name) : ""}${grab.on ? " · Grab & Pose on" : ""}`, W / 2, H - 34);
+  mrMenu.tex.needsUpdate = true;
+}
+
+/* ---------- hit testing ---------- */
+const _mrRay = new THREE.Raycaster();
+function mrHitFromRay(ray) {
+  _mrRay.ray.copy(ray);
+  if (mrMenu.group.visible) {
+    const hits = _mrRay.intersectObject(mrMenu.panel, false);
+    if (hits.length && hits[0].uv) {
+      const u = hits[0].uv.x, v = hits[0].uv.y;
+      return { kind: "panel", point: hits[0].point, dist: hits[0].distance, px: u * mrMenu.W, py: (1 - v) * mrMenu.H };
+    }
+  }
+  if (mrMenu.pill.visible) {
+    const hits = _mrRay.intersectObject(mrMenu.pill, false);
+    if (hits.length) return { kind: "pill", point: hits[0].point, dist: hits[0].distance };
+  }
+  return null;
+}
+function mrButtonAt(px, py) {
+  for (const b of mrMenu.buttons) if (px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h) return b;
+  return null;
+}
+function mrInTitle(px, py) { const r = mrMenu.titleRect; return r && px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h; }
+function mrAnyMenuHit(ray) { return (mrMenu.group.visible || mrMenu.pill.visible) ? mrHitFromRay(ray) : null; }
+
+function mrActivate(hit) {
+  if (!hit) return false;
+  if (hit.kind === "pill") { mrSetMenuVisible(true, true); return true; }
+  const b = mrButtonAt(hit.px, hit.py);
+  if (b && b.action) { try { b.action(); } catch (e) { console.warn("MR menu action failed", e); } }
+  mrMenu.dirty = true;
+  refreshPanelUI();
+  return true;
+}
+
+function mrBeginDrag(c, hit, ray) {
+  mrMenu.drag = { controller: c, dist: hit.dist, offset: mrMenu.group.position.clone().sub(hit.point), quat: mrMenu.group.quaternion.clone() };
+}
+
+/* ---------- controller events (capture before grab handlers) ---------- */
+function mrControllerSelect(c, squeeze) {
+  if (!renderer.xr.isPresenting && !mrMenu.debugShown) return;
+  if (!mrMenu.group.visible && !mrMenu.pill.visible) return;
+  scene.updateMatrixWorld(true);
+  const ray = controllerRay(c);
+  const hit = mrAnyMenuHit(ray);
+  if (!hit) return;
+  mrMenu.consumed.set(c, true);
+  if (hit.kind === "panel" && mrInTitle(hit.px, hit.py) && !mrButtonAt(hit.px, hit.py)) { mrBeginDrag(c, hit, ray); return; }
+  if (squeeze && hit.kind === "panel") { mrBeginDrag(c, hit, ray); return; }   // grip anywhere on panel drags it
+  if (!squeeze) mrActivate(hit);
+}
+function mrControllerRelease(c) {
+  if (mrMenu.drag && mrMenu.drag.controller === c) mrMenu.drag = null;
+}
+for (const c of xrControllers) {
+  c.addEventListener("selectstart", () => mrControllerSelect(c, false));
+  c.addEventListener("squeezestart", () => mrControllerSelect(c, true));
+  c.addEventListener("selectend", () => { mrControllerRelease(c); setTimeout(() => mrMenu.consumed.delete(c), 400); });
+  c.addEventListener("squeezeend", () => mrControllerRelease(c));
+}
+// Grab & Pose XR grab must not start when the controller is aiming at the menu
+const _xrGrabStartOrig = xrGrabStart;
+xrGrabStart = function (c) {
+  if (mrMenu.group.visible || mrMenu.pill.visible) {
+    scene.updateMatrixWorld(true);
+    if (mrAnyMenuHit(controllerRay(c))) return;
+  }
+  if (mrMenu.consumed.get(c)) return;
+  return _xrGrabStartOrig(c);
+};
+
+// session-level select: consume if the controller that fired is aiming at (or just clicked) the menu
+mrSelectGuard = function (e) {
+  if (mrMenu.group.visible || mrMenu.pill.visible) {
+    scene.updateMatrixWorld(true);
+    const src = e && e.inputSource;
+    let idx = -1;
+    if (src) {
+      const session = renderer.xr.getSession();
+      idx = Array.from(session.inputSources).indexOf(src);
+    }
+    const cands = [];
+    for (let i = 0; i < xrControllers.length; i++) {
+      const c = xrControllers[i];
+      if (src && c.userData.inputSource && c.userData.inputSource !== src) continue;
+      cands.push(c);
+    }
+    if (src) {
+      for (const c of xrControllers) if (mrMenu.consumed.get(c) && (!c.userData.inputSource || c.userData.inputSource === src)) return;
+    }
+    for (const c of (cands.length ? cands : xrControllers)) {
+      if (mrMenu.consumed.get(c)) return;
+      if (mrAnyMenuHit(controllerRay(c))) return;
+    }
+  }
+  return false;
+};
+// re-bind session select to wrapped function (session listener added with old reference)
+const _reqSessionOrig = navigator.xr ? navigator.xr.requestSession.bind(navigator.xr) : null;
+
+/* ---------- per-frame update ---------- */
+function updateMRMenu(frame) {
+  const active = renderer.xr.isPresenting || mrMenu.debugShown;
+  if (!active) { if (mrMenu.group.visible || mrMenu.pill.visible) { mrMenu.group.visible = false; mrMenu.pill.visible = false; } return; }
+  // controller button B/Y (index 5) with fallback A/X (index 4)
+  const session = renderer.xr.getSession();
+  if (session) {
+    for (const src of session.inputSources) {
+      const gp = src.gamepad; if (!gp || !gp.buttons) continue;
+      const b5 = gp.buttons[5] && gp.buttons[5].pressed;
+      const b4 = gp.buttons[4] && gp.buttons[4].pressed;
+      const key5 = src.handedness + ":5", key4 = src.handedness + ":4";
+      if (b5 && !mrMenu.btnPrev.get(key5)) mrToggleMenuSummon();
+      else if (b4 && !mrMenu.btnPrev.get(key4) && gp.buttons.length <= 5) mrToggleMenuSummon();
+      mrMenu.btnPrev.set(key5, !!b5); mrMenu.btnPrev.set(key4, !!b4);
+    }
+    // remember which input source drives each controller
+    for (let i = 0; i < xrControllers.length; i++) {
+      const c = xrControllers[i];
+      // three assigns controller index; match by handedness if available
+    }
+  }
+  // drag follow
+  if (mrMenu.drag) {
+    scene.updateMatrixWorld(true);
+    const ray = controllerRay(mrMenu.drag.controller);
+    const p = ray.origin.clone().addScaledVector(ray.direction, mrMenu.drag.dist).add(mrMenu.drag.offset);
+    mrMenu.group.position.copy(p);
+    const hp = new THREE.Vector3(); mrViewCamera().getWorldPosition(hp);
+    mrMenu.group.lookAt(hp.x, mrMenu.group.position.y + (hp.y - mrMenu.group.position.y) * 0.5, hp.z);
+  }
+  // hover + cursor
+  let hoverKey = null, cursorHit = null;
+  if (mrMenu.group.visible || mrMenu.pill.visible) {
+    scene.updateMatrixWorld(true);
+    for (const c of xrControllers) {
+      if (!c.visible && renderer.xr.isPresenting) continue;
+      const hit = mrAnyMenuHit(controllerRay(c));
+      if (hit) {
+        cursorHit = hit;
+        if (hit.kind === "panel") { const b = mrButtonAt(hit.px, hit.py); hoverKey = b ? b.key : (mrInTitle(hit.px, hit.py) ? "title" : null); }
+        else hoverKey = "pill";
+        break;
+      }
+    }
+  }
+  if (cursorHit && cursorHit.kind === "panel") {
+    mrMenu.cursor.visible = true;
+    mrMenu.group.worldToLocal(cursorHit.point.clone());
+    const lp = mrMenu.group.worldToLocal(cursorHit.point.clone());
+    mrMenu.cursor.position.set(lp.x, lp.y, 0.003);
+  } else mrMenu.cursor.visible = false;
+  if (hoverKey !== mrMenu.hoverKey) { mrMenu.hoverKey = hoverKey; mrMenu.dirty = true; }
+  if (mrMenu.group.visible) {
+    const sig = mrStateSig();
+    if (mrMenu.dirty || sig !== mrMenu.lastSig) { mrMenu.lastSig = sig; mrMenu.dirty = false; mrDraw(); }
+  }
+}
+
+/* ---------- session lifecycle ---------- */
+renderer.xr.addEventListener("sessionstart", () => {
+  mrMenu.debugShown = false;
+  mrMenu.pill.userData.placed = false;
+  mrMenu.repositionArmed = false;
+  setTimeout(() => mrSetMenuVisible(true, true), 50);
+});
+renderer.xr.addEventListener("sessionend", () => {
+  mrMenu.debugShown = false;
+  mrMenu.visible = false; mrMenu.group.visible = false; mrMenu.pill.visible = false;
+});
+
+/* ---------- desktop preview: keyboard M + mouse click on the panel ---------- */
+window.addEventListener("keydown", (e) => {
+  if (e.target.matches && e.target.matches("input,select,textarea")) return;
+  if (e.key.toLowerCase() === "m") window.__toggleXRMenu();
+});
+const _mrPtrRay = new THREE.Raycaster();
+function mrPointerRay(e) {
+  ndc.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
+  _mrPtrRay.setFromCamera(ndc, camera);
+  return _mrPtrRay.ray.clone();
+}
+canvas.addEventListener("pointerdown", (e) => {
+  if (renderer.xr.isPresenting || !mrMenu.debugShown) return;
+  if (!mrMenu.group.visible && !mrMenu.pill.visible) return;
+  scene.updateMatrixWorld(true);
+  const hit = mrAnyMenuHit(mrPointerRay(e));
+  if (!hit) return;
+  e.stopImmediatePropagation(); e.preventDefault();
+  mrMenu.pointerConsumed = true;
+  if (hit.kind === "panel" && mrInTitle(hit.px, hit.py) && !mrButtonAt(hit.px, hit.py)) {
+    mrMenu.mouseDrag = { last: hit.point.clone() };
+    controls.enabled = false;
+    return;
+  }
+  mrActivate(hit);
+}, true);
+canvas.addEventListener("pointermove", (e) => {
+  if (renderer.xr.isPresenting || !mrMenu.debugShown) return;
+  if (mrMenu.mouseDrag) {
+    // drag on camera-facing plane
+    const plane = new THREE.Plane();
+    const n = new THREE.Vector3(); camera.getWorldDirection(n);
+    plane.setFromNormalAndCoplanarPoint(n, mrMenu.mouseDrag.last);
+    const p = new THREE.Vector3();
+    if (mrPointerRay(e).intersectPlane(plane, p)) {
+      mrMenu.group.position.add(p.clone().sub(mrMenu.mouseDrag.last));
+      mrMenu.mouseDrag.last.copy(p);
+    }
+    e.stopImmediatePropagation();
+    return;
+  }
+  if (!mrMenu.group.visible) return;
+  const hit = mrAnyMenuHit(mrPointerRay(e));
+  let hk = null;
+  if (hit && hit.kind === "panel") { const b = mrButtonAt(hit.px, hit.py); hk = b ? b.key : null; }
+  if (hk !== mrMenu.hoverKey) { mrMenu.hoverKey = hk; mrMenu.dirty = true; }
+}, true);
+window.addEventListener("pointerup", () => { if (mrMenu.mouseDrag) { mrMenu.mouseDrag = null; controls.enabled = true; } }, true);
+
+/* debug helpers */
+window.__mrMenu = {
+  state: () => ({ visible: mrMenu.visible, tab: mrMenu.tab, outfitPage: mrMenu.outfitPage, buttons: mrMenu.buttons.map(b => b.key), pos: mrMenu.group.position.toArray().map(v => +v.toFixed(3)) }),
+  screenOf: (key) => {
+    let b = mrMenu.buttons.find(b => b.key === key);
+    let px, py;
+    if (b) { px = b.x + b.w / 2; py = b.y + b.h / 2; }
+    else if (key === "title") { px = 300; py = 58; }
+    else return null;
+    const local = new THREE.Vector3((px / mrMenu.W - 0.5) * mrMenu.PW, (0.5 - py / mrMenu.H) * mrMenu.PH, 0);
+    mrMenu.group.updateWorldMatrix(true, false);
+    const wp = mrMenu.group.localToWorld(local);
+    wp.project(camera);
+    return { x: (wp.x * 0.5 + 0.5) * window.innerWidth, y: (-wp.y * 0.5 + 0.5) * window.innerHeight };
+  },
+  click: (key) => { const b = mrMenu.buttons.find(b => b.key === key); if (!b) return false; mrActivate({ kind: "panel", px: b.x + b.w / 2, py: b.y + b.h / 2 }); return true; },
+  summon: () => mrToggleMenuSummon(),
+  pillVisible: () => mrMenu.pill.visible,
+};
+
 window.DUO_APP = {
+  mrMenu,
   realism, setBounce, setAlive, grab, setGrabMode, moveHandleBy, handleScreenPos, boneWorldPos, boneQuat, capturePose, resetCustomPose, pickHandleAt,
   setRoomMode, setEditing, startDuo, endDuo, handleTouch, hitBothAt, screenOf, refreshPanelUI,
   girls: GIRLS, ani, nora, duo, THREE, scene, stage, camera, controls, placement,
