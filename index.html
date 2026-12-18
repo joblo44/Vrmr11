@@ -1,0 +1,3376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<meta name="theme-color" content="#0c0c10" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💞</text></svg>" />
+<title>Ani &amp; Nora — Duo Mixed Reality Room</title>
+<style>
+  :root{
+    --pink:#ff4f9a; --hot:#ff2d7a; --crimson:#e0184f;
+    --gold:#d9b978; --emerald:#1f9d73; --emeraldDeep:#0d5a42;
+    --glass:rgba(18,18,24,.66); --line:rgba(217,185,120,.26); --text:#f6eef2; --muted:#b3a8b4;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overflow:hidden;background:#0b0b0f;color:var(--text);
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif}
+  body.ar-mode{background:rgba(0,0,0,0)!important}
+  #stage{position:fixed;inset:0;display:block;touch-action:none}
+  .glass{background:linear-gradient(160deg,var(--glass),rgba(9,9,13,.76));
+    backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);
+    border:1px solid var(--line);box-shadow:0 10px 40px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.06)}
+
+  #topbar{position:fixed;top:12px;left:12px;right:12px;display:flex;gap:8px;align-items:center;
+    pointer-events:none;z-index:5;flex-wrap:wrap}
+  #topbar>*{pointer-events:auto}
+  .chip{padding:7px 12px;border-radius:999px;font-size:12.5px;letter-spacing:.2px;display:flex;gap:7px;align-items:center}
+  .dot{width:9px;height:9px;border-radius:50%;background:#888;box-shadow:0 0 8px currentColor}
+  .dot.desktop{background:#7fd1ff}.dot.quest{background:#ffd166}.dot.mr{background:#5dffb0}
+  #title{font-weight:700;font-size:15px;background:linear-gradient(90deg,#ff8fbe,#ff4f9a 35%,#d9b978 70%,#3fbf92);
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  #title small{font-weight:500;color:var(--muted);-webkit-text-fill-color:var(--muted);margin-left:6px}
+  .spacer{flex:1}
+  button.xr{border:none;border-radius:999px;padding:10px 18px;font-weight:700;font-size:14px;color:#fff;cursor:pointer;
+    background:linear-gradient(135deg,#ff2d7a,#b8324f 50%,#0d5a42);border:1px solid rgba(217,185,120,.55);box-shadow:0 6px 22px rgba(255,45,122,.32)}
+  button.xr[disabled]{background:#2b2b33;color:#8f8a94;box-shadow:none;cursor:not-allowed}
+  button.xr.active{background:linear-gradient(135deg,#444,#222)}
+
+  #panel{position:fixed;top:62px;right:12px;width:326px;max-height:calc(100vh - 76px);overflow-y:auto;
+    border-radius:20px;padding:12px 12px 14px;z-index:6;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .3s;
+    scrollbar-width:thin;scrollbar-color:#d9b97866 transparent}
+  #panel.hidden{transform:translateX(120%);opacity:0;pointer-events:none}
+  #panel h2{margin:12px 4px 6px;font-size:11.5px;text-transform:uppercase;letter-spacing:1.6px;color:#e2c88e;font-weight:700}
+  #panel h2:first-of-type{margin-top:4px}
+  #panel h2 .who{color:#ff8fbe}
+  #panel.editing-nora h2 .who{color:#e2c88e}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .grid.three{grid-template-columns:1fr 1fr 1fr}
+  button.b{border:1px solid rgba(217,185,120,.22);background:rgba(255,255,255,.045);color:var(--text);
+    border-radius:12px;padding:9px 8px;font-size:13px;cursor:pointer;transition:.15s;text-align:center;line-height:1.2}
+  button.b:hover{background:rgba(255,79,154,.14);border-color:rgba(217,185,120,.55)}
+  button.b:active{transform:scale(.97)}
+  button.b.on{background:linear-gradient(135deg,rgba(255,45,122,.82),rgba(160,70,90,.8) 55%,rgba(13,90,66,.85));border-color:#f0d9a6;
+    box-shadow:0 0 16px rgba(255,79,154,.28);font-weight:600}
+  button.b.small{font-size:12px;padding:7px 6px}
+  button.b.duo{border-color:rgba(255,120,180,.28)}
+  button.b.duo:hover{border-color:#d9b978;background:linear-gradient(135deg,rgba(255,79,154,.2),rgba(31,157,115,.2))}
+  button.b.duo.on{box-shadow:0 0 18px rgba(217,185,120,.4)}
+  #togetherSec.soloHide{display:none}
+  .segAni.on{background:linear-gradient(135deg,rgba(255,45,122,.88),rgba(224,24,79,.8))!important}
+  .segNora.on{background:linear-gradient(135deg,rgba(31,157,115,.9),rgba(13,90,66,.88))!important}
+  .row{display:flex;align-items:center;gap:8px;margin:6px 2px;font-size:12.5px;color:var(--muted)}
+  .row label{width:62px;flex:none}
+  .row output{width:44px;text-align:right;color:var(--text);font-variant-numeric:tabular-nums}
+  input[type=range]{flex:1;accent-color:var(--pink);height:22px}
+  .hint{font-size:11.5px;color:var(--muted);margin:4px 4px 0;line-height:1.45}
+  .hint code{color:#f0d2a0;background:rgba(255,255,255,.06);padding:0 4px;border-radius:4px}
+  .slotState{font-size:11px;color:var(--muted);margin-top:3px}
+  #showPanel{position:fixed;top:62px;right:12px;z-index:7;border-radius:999px;padding:10px 16px;display:none}
+  #showPanel.visible{display:block}
+  #touchBadge{transition:opacity .3s, transform .3s, border-color .3s;opacity:.78}
+  #touchBadge.flash{opacity:1;border-color:#f0d9a6;box-shadow:0 0 18px rgba(255,120,180,.4);transform:scale(1.04)}
+  #touchBadge .touchIcon{color:#ff8fbe}
+  #touchBadge.nora .touchIcon{color:#e2c88e}
+  #toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);opacity:0;transition:.3s;z-index:9;
+    padding:10px 16px;border-radius:14px;font-size:13px;max-width:80vw;text-align:center;pointer-events:none}
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+
+  /* ---------- Speech bubbles (one per girl) ---------- */
+  .bubble{position:fixed;left:0;top:0;max-width:260px;padding:9px 13px;border-radius:18px 18px 18px 4px;
+    font-size:14px;line-height:1.35;z-index:4;pointer-events:none;opacity:0;transition:opacity .25s;
+    transform:translate(-50%,-115%)}
+  .bubble.show{opacity:1}
+  .bubble .tag{display:inline-block;font-weight:800;font-size:11px;letter-spacing:.6px;margin-right:5px;padding:1px 7px;border-radius:999px;vertical-align:1px}
+  #bubbleAni{background:linear-gradient(160deg,rgba(255,240,247,.96),rgba(255,214,232,.93));color:#3a0d22;
+    border:1.5px solid rgba(255,79,154,.75);box-shadow:0 8px 26px rgba(255,45,122,.35)}
+  #bubbleAni .tag{background:#ff4f9a;color:#fff}
+  #bubbleAni::after{content:"";position:absolute;left:14px;bottom:-9px;border:9px solid transparent;
+    border-top-color:rgba(255,214,232,.95);border-bottom:0;border-left-width:4px}
+  #bubbleNora{background:linear-gradient(160deg,rgba(250,246,234,.96),rgba(240,230,204,.93));color:#10261d;
+    border:1.5px solid rgba(217,185,120,.9);box-shadow:0 8px 26px rgba(15,107,79,.35)}
+  #bubbleNora .tag{background:#0f6b4f;color:#f6e7bf}
+  #bubbleNora::after{content:"";position:absolute;left:14px;bottom:-9px;border:9px solid transparent;
+    border-top-color:rgba(240,230,204,.95);border-bottom:0;border-left-width:4px}
+  #hearts{position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden}
+  .heart{position:absolute;font-size:20px;animation:floatUp 1.8s ease-out forwards;filter:drop-shadow(0 0 6px #ff7ab8)}
+  .heart.gold{filter:drop-shadow(0 0 6px #e2c88e)}
+  @keyframes floatUp{0%{opacity:0;transform:translate(-50%,0) scale(.5)}15%{opacity:1}100%{opacity:0;transform:translate(-50%,-140px) scale(1.25)}}
+
+  #drop{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;
+    background:rgba(10,8,14,.74);border:4px dashed #d9b978;font-size:22px;font-weight:700;color:#f6e7bf}
+  #drop.show{display:flex}
+  #loading{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;
+    background:radial-gradient(circle at 50% 40%,#22121c,#0b0b0f 70%);transition:opacity .5s}
+  #loading.done{opacity:0;pointer-events:none}
+  .spinner{width:46px;height:46px;border-radius:50%;border:4px solid rgba(217,185,120,.22);border-top-color:#ff4f9a;animation:spin 1s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  @media (max-width:640px){
+    #panel{width:calc(100vw - 24px);max-height:52vh;top:auto;bottom:12px}
+    #panel.hidden{transform:translateY(120%)}
+    #showPanel{top:auto;bottom:12px}
+    #title small{display:none}
+  }
+</style>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/",
+    "@pixiv/three-vrm": "https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3/lib/three-vrm.module.js"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="stage"></canvas>
+
+<div id="topbar">
+  <div class="chip glass"><span id="title">Ani &amp; Nora<small>Duo Mixed Reality Room</small></span></div>
+  <div class="chip glass" id="statusChip"><span class="dot" id="statusDot"></span><span id="statusText">Checking device…</span></div>
+  <div class="spacer"></div>
+  <div class="chip glass" id="touchBadge" aria-live="polite"><span class="touchIcon">✦</span><span id="touchText">Touch: —</span></div>
+  <button class="xr" id="xrBtn" disabled>Enter Mixed Reality</button>
+  <button class="b glass" id="hideBtn" title="Hide controls (H)">Hide HUD</button>
+</div>
+
+<button class="b glass" id="showPanel">Show Controls ✦</button>
+
+<aside id="panel" class="glass">
+  <h2>Room Mode</h2>
+  <div class="grid three" id="modeGrid">
+    <button class="b on" data-mode="duo">Duo (Both)</button>
+    <button class="b segAni" data-mode="ani">Ani Solo</button>
+    <button class="b segNora" data-mode="nora">Nora Solo</button>
+  </div>
+
+  <div id="togetherSec">
+    <h2>Together ✦</h2>
+    <div class="grid" id="duoGrid">
+      <button class="b duo" data-duo="syncDance">💃 Sync Dance</button>
+      <button class="b duo" data-duo="slowTease">🌹 Slow Tease Dance</button>
+      <button class="b duo" data-duo="hug">🤗 Sweet Hug</button>
+      <button class="b duo" data-duo="sweetKiss">💋 Sweet Kiss</button>
+      <button class="b duo" data-duo="photoshoot">📸 Photoshoot</button>
+      <button class="b duo" data-duo="whisper">🤫 Whisper &amp; Banter</button>
+      <button class="b duo" data-duo="doubleKiss">😘 Double Kiss</button>
+      <button class="b duo" data-duo="stop">↺ Reset Together</button>
+    </div>
+    <p class="hint">Duo moments are sweet, classy and playful. Tap any girl any time to interrupt.</p>
+  </div>
+
+    <h2>Grab &amp; Pose ✦</h2>
+  <div class="grid">
+    <button class="b" id="grabPoseBtn">Grab &amp; Pose: Off</button>
+    <button class="b on" id="showHandlesBtn">Show Handles: On</button>
+  </div>
+  <div class="grid" style="margin-top:6px">
+    <button class="b small" id="lockPoseBtn">Lock / Hold Pose</button>
+    <button class="b small" id="resetPoseBtn">Reset Pose</button>
+  </div>
+  <p class="hint" id="grabStatus">Turn on Grab &amp; Pose to show the selected girl's skeleton handles.</p>
+  <p class="hint">Handles: <b>Head</b> turn/tilt · <b>Chest</b> lean/arch · <b>Hips</b> move/height · <b>Hands</b> &amp; <b>Feet</b> with natural elbow/knee bend. Hide Handles keeps the pose held.</p>
+
+
+  <h2>Realism / Spring Physics ✦</h2>
+  <div class="row"><label>Physics Bounce</label><input type="range" id="bounceSlider" min="0" max="200" step="1" value="100"><output id="bounceOut">100% Normal</output></div>
+  <div class="grid" style="grid-template-columns:repeat(4,1fr);margin-top:6px">
+    <button class="b small" data-bounce="0">Off</button>
+    <button class="b small" data-bounce="50">Soft</button>
+    <button class="b small on" data-bounce="100">Normal</button>
+    <button class="b small" data-bounce="200">Bouncy</button>
+  </div>
+  <div class="grid" style="margin-top:6px">
+    <button class="b on" id="aliveBtn">Breathing &amp; Blinking: On</button>
+  </div>
+  <p class="hint" id="physicsStatus">Spring physics tunes hair, pigtails, skirts and ribbons on every loaded VRM. Breathing and blinking keep both girls alive.</p>
+
+  <h2>Editing: <span class="who" id="editingName">Ani</span></h2>
+  <div class="grid" id="editGrid">
+    <button class="b segAni on" data-edit="ani">Ani</button>
+    <button class="b segNora" data-edit="nora">Nora</button>
+  </div>
+  <p class="hint">Poses, actions, outfits, reactions, VRM drops and audio clips below apply to the selected girl.</p>
+
+  <h2>Poses</h2>
+  <div class="grid" id="poseGrid">
+    <button class="b on" data-pose="idle">Idle</button>
+    <button class="b" data-pose="sit">Sitting</button>
+    <button class="b" data-pose="back">Lying on Back</button>
+    <button class="b" data-pose="belly">Lying on Belly</button>
+    <button class="b" data-pose="dance">Dancing</button>
+    <button class="b" data-pose="walk">Walking Around</button>
+    <button class="b" data-pose="kneel">Kneeling</button>
+  </div>
+
+  <h2>Everyday Fun</h2>
+  <div class="grid">
+    <button class="b" data-action="stretch">Stretch</button>
+    <button class="b" data-action="wave">Wave</button>
+    <button class="b" data-action="kiss">Blow a Kiss</button>
+    <button class="b" data-action="spin">Spin</button>
+  </div>
+
+  <h2>Outfits</h2>
+  <div class="grid" id="outfitGrid"></div>
+  <div class="slotState" id="slotState"></div>
+  <div class="grid" style="margin-top:6px">
+    <button class="b small" id="loadVrmBtn">Load .VRM for Current Slot</button>
+    <button class="b small" id="clearVrmBtn">Use Built-in Model for Slot</button>
+  </div>
+  <p class="hint">Or drag &amp; drop a <code>.vrm</code> onto the window to put it in the selected girl's current slot. When hosted, <code>outfits/ani-starter.vrm</code> and <code>outfits/nora-starter.vrm</code> load automatically into each girl's first slot.</p>
+
+  <h2>Reactions</h2>
+  <div class="grid">
+    <button class="b" data-react="headPat">Head Pat</button>
+    <button class="b" data-react="compliment">Compliment</button>
+    <button class="b" data-react="flirt">Flirt</button>
+    <button class="b" data-react="comeHere">Come Here</button>
+  </div>
+  <p class="hint">You can also tap / click right on Ani or Nora — head &amp; hair, face &amp; cheek, hands &amp; arms, waist &amp; hips, legs.</p>
+
+  <h2>Placement</h2>
+  <div class="row"><label>Scale</label><input type="range" id="scaleSlider" min="0.3" max="1.2" step="0.01" value="1"><output id="scaleOut">1.00x</output></div>
+  <div class="row"><label>Rotate</label><input type="range" id="rotSlider" min="-180" max="180" step="1" value="0"><output id="rotOut">0°</output></div>
+  <div class="row"><label>Height</label><input type="range" id="heightSlider" min="-0.5" max="1.5" step="0.01" value="0"><output id="heightOut">0.00m</output></div>
+  <div class="grid">
+    <button class="b small" id="resetBtn">Reset Position</button>
+    <button class="b small" id="faceBtn">Face Me</button>
+  </div>
+  <p class="hint" id="placeHint">Tip: on desktop, hold <b>Shift</b> and drag on the floor to slide the room around.</p>
+
+  <h2>View &amp; Sound</h2>
+  <div class="grid three">
+    <button class="b small on" id="gridBtn">Floor Grid</button>
+    <button class="b small on" id="voiceBtn">Voice: On</button>
+    <button class="b small" id="loadAudioBtn">Load Audio Clip</button>
+  </div>
+  <div class="row" style="margin-top:6px"><label>Audio for</label>
+    <select id="audioSlot" style="flex:1;background:#14141a;color:#f6eef2;border:1px solid rgba(217,185,120,.35);border-radius:8px;padding:5px"></select>
+  </div>
+  <p class="hint">Shortcuts: <code>1-7</code> poses · <code>Q W E R</code> stretch/wave/kiss/spin · <code>O</code> next outfit · <code>Tab</code> switch editing girl · <code>G</code> grid · <code>H</code> HUD · <code>Esc</code> reset view</p>
+</aside>
+
+<div id="bubbleAni" class="bubble"></div>
+<div id="bubbleNora" class="bubble"></div>
+<div id="hearts"></div>
+<div id="toast" class="glass"></div>
+<div id="drop">Drop the .vrm here to load it into the selected girl's current outfit slot ✦</div>
+<div id="loading"><div class="spinner"></div><div>Waking Ani &amp; Nora up…</div></div>
+
+<input type="file" id="vrmInput" accept=".vrm,model/gltf-binary,application/octet-stream" hidden />
+<input type="file" id="audioInput" accept="audio/*,.mp3,.ogg,.wav,.m4a" hidden />
+
+<script type="module">
+/* =============================================================================
+ *  CUSTOM_AUDIO — optional voice clips, separately for Ani and Nora.
+ *  Put .mp3 files next to this HTML and write the path, OR use "Load Audio Clip".
+ *  Keys: greet, headPat, compliment, flirt, comeHere, tapHead, tapBody,
+ *        touchHead, touchFace, touchHands, touchWaist, touchLegs,
+ *        idle, sit, back, belly, dance, walk, kneel, stretch, wave, kiss, spin,
+ *        plus each girl's outfit ids, plus duo keys:
+ *        duoSyncDance, duoSlowTease, duoHug, duoSweetKiss, duoPhotoshoot, duoWhisper, duoDoubleKiss
+ *  The clip plays for the girl selected in "Editing" (or the girl who speaks first in a duo moment).
+ * ========================================================================== */
+const AUDIO_KEYS = ["greet","headPat","compliment","flirt","comeHere","tapHead","tapBody",
+  "touchHead","touchFace","touchHands","touchWaist","touchLegs",
+  "idle","sit","back","belly","dance","walk","kneel","stretch","wave","kiss","spin",
+  "duoSyncDance","duoSlowTease","duoHug","duoSweetKiss","duoPhotoshoot","duoWhisper","duoDoubleKiss"];
+const ANI_AUDIO = Object.fromEntries(AUDIO_KEYS.concat(["blackDress","redSatin","oversizedTee","aniBikini"]).map(k => [k, ""]));
+const NORA_AUDIO = Object.fromEntries(AUDIO_KEYS.concat(["cozyHoodie","emeraldSlip","silkLounge","noraBikini"]).map(k => [k, ""]));
+const AUDIO_VOLUME = 1.0;
+/* ===========================  END CUSTOM_AUDIO  =========================== */
+
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
+
+const D = THREE.MathUtils.degToRad;
+const clamp = THREE.MathUtils.clamp;
+const _qTurn = new THREE.Quaternion(), _qTilt = new THREE.Quaternion();
+const _axisY = new THREE.Vector3(0, 1, 0), _axisX = new THREE.Vector3(1, 0, 0);
+const lerp = THREE.MathUtils.lerp;
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+/* =============================================================================
+ *  Dialogue
+ * ========================================================================== */
+const ANI_LINES = {
+  greet: ["Hey you~ I was hoping you'd come find me.", "There you are! I missed you, babe.", "Hi~ Ready to hang out with me?"],
+  idle: ["Just standing here thinking about you~", "Like what you see, mister?", "Come sit with me for a bit?", "You're staring again~ I don't mind.", "Un bébé phoque m'a poussée!"],
+  sit: ["Ahh, that's comfy. Pull up a seat next to me?", "Sit with me? I'll save you the cozy spot.", "Mm, floor picnic date when?"],
+  back: ["The ceiling looks nicer when you're here~", "Don't just stand there, come keep me company!", "Lazy day vibes. Join me?"],
+  belly: ["Chin in my hands, kicking my feet, thinking about you~", "Tell me something fun!", "Hehe, comfy down here."],
+  dance: ["Dance with me, babe!", "Watch my moves~", "Okay okay, don't laugh if I mess up!"],
+  walk: ["Just taking a little stroll around~", "La la la~", "Catch me if you can!"],
+  kneel: ["Hi hi~ I'm all ears.", "Down here! Hehe.", "Tell me about your day?"],
+  stretch: ["Mmm~ good morning stretch!", "Okay, I'm awake now. Mostly.", "Stretch with me?"],
+  wave: ["Hiii!", "Hey hey~ over here!", "Waving at my favorite person!"],
+  kiss: ["Mwah! That's for you~", "Catch it!", "A little kiss, just because."],
+  spin: ["Ta-daa~!", "How's the outfit? Like it?", "Wheee!"],
+  headPat: ["Hehe~ more pats please?", "You're gonna make me melt.", "Mmm, that feels nice.", "Un bébé phoque m'a poussée!"],
+  compliment: ["Stop it, you're making me blush!", "Aww, you always know what to say~", "Say it again? Hehe."],
+  flirt: ["Careful, mister~ I might flirt back.", "Is that a smile I see? Come closer~", "Oh? Somebody's feeling bold today.", "You're lucky you're cute."],
+  comeHere: ["Coming to you!", "On my way~", "You called?"],
+  tapHead: ["Hey! Hehe, hi~", "Boop!", "That tickles!"],
+  tapBody: ["Oh? Hi there~", "You poked me!", "Hehe, careful~"],
+  touchHead: ["Hehe~ more pats please?", "Mmm, that feels nice.", "You're gonna make me melt.", "Best head pats ever~"],
+  touchFace: ["Boop! Hehe~", "Eep, my cheek! You're so sneaky~", "Stooop, you're making me shy~", "Hehe, that tickles!"],
+  touchHands: ["Holding hands with you is my favorite~", "Your hand is so warm~", "Don't let go, okay?", "Hehe, hi there~", "Un bébé phoque m'a poussée!"],
+  touchWaist: ["Ooh, watch those hands, mister~", "Hehe, somebody's feeling bold today~", "Careful, mister, I might just hug you~", "Eee, that tickles~", "Un bébé phoque m'a poussée!"],
+  touchLegs: ["Eek! That tickles, hehe~", "Heyyy, no tickling!", "Haha, stop it, you goof~", "You're trouble, you know that?"],
+  outfit: {
+    blackDress: ["My classic black lace~ Goth-cute, right?", "Black lace never misses."],
+    redSatin: ["Red satin and black lace, just for you~", "Feeling a little fancy in red."],
+    oversizedTee: ["Sleepover mode! Cozy oversized tee~", "This one's basically a blanket. So comfy."],
+    aniBikini: ["Beach day? Or pool day? Either way, summer goth~", "Sun's out, pigtails out!"],
+  },
+  vrmLoaded: ["Ooh, look at me now! Do you like it?", "New look loaded~ What do you think?"],
+};
+const NORA_LINES = {
+  greet: ["Oh, hey! Look who finally showed up.", "Well, hello there. I was just getting comfortable.", "Hi! Fair warning, I'm funnier once I warm up."],
+  idle: ["So... how's your day going? And don't say 'fine.'", "I'm just standing here, casually being delightful.", "Go on, ask me something. I might even answer honestly.", "Is it weird that this room feels kind of cozy already?"],
+  sit: ["Ah, much better. Pull up a spot, the floor's surprisingly comfy.", "Sitting is an underrated hobby, honestly.", "Okay, now I'm in full hangout mode."],
+  back: ["Cloud watching, but indoors. Very efficient.", "The ceiling is... yep, still a ceiling.", "Don't mind me, just recharging."],
+  belly: ["Chin in hands, ready for story time.", "Tell me something funny, I dare you.", "Comfy down here. Five stars, would lie again."],
+  dance: ["Okay, nobody judge my dance moves!", "I'm calling this the 'Nora Shuffle.'", "Dancing like nobody's watching... except you."],
+  walk: ["Just taking a little stroll around~", "Casual walk, very mysterious.", "Look at me, getting my steps in!"],
+  kneel: ["Hey, down here! I'm all ears.", "Kneeling for dramatic effect, obviously.", "So, what's the gossip?"],
+  stretch: ["Big stretch! Okay, I'm awake. Mostly.", "Morning stretches are non-negotiable.", "Ahh, that hit the spot."],
+  wave: ["Hey hey! Over here!", "Hi! Waving enthusiastically!", "Hello there, friend!"],
+  kiss: ["Mwah! A friendly little kiss for you~", "Catch! That one's on the house.", "Hehe, okay, that was a little bold of me."],
+  spin: ["Ta-daa!", "Spin check! How's the outfit?", "Wheee, dizzy but worth it!"],
+  headPat: ["Hey! ...okay, that was actually nice.", "Careful, you'll mess up my bun!", "Head pats? Fine, I'll allow it."],
+  compliment: ["Oh stop, you're making me blush!", "Okay, that was sweet. Noted.", "Compliments accepted, thank you very much."],
+  flirt: ["Oh? Smooth. I'll give you points for effort.", "Ha, nice try. Keep going, I'm listening.", "You're charming, I'll admit it. A little."],
+  comeHere: ["On my way!", "Coming, coming!", "You rang?"],
+  tapHead: ["Hey! Hehe, hi~", "Boop!", "That tickles!"],
+  tapBody: ["Oh? Hi there~", "You poked me!", "Hehe, careful~"],
+  touchHead: ["Ooh, head pats. Bold move, I like it.", "Okay, okay, you're forgiven for messing up my bun.", "Hehe, keep that up and I'll start purring.", "Pat approved. Don't let it go to your head."],
+  touchFace: ["Boop! Did you just boop my cheek?", "Hehe, sneaky cheek poke!", "Excuse me, that's my face you're booping!", "Okay, that tickled. Rude. Adorable, but rude."],
+  touchHands: ["High five? Handshake? I'll take either.", "Hehe, hi there, hand!", "Warm hands, good sign. You're alright.", "Okay, holding hands is kind of sweet, I'll admit."],
+  touchWaist: ["Whoa there, side hug incoming?", "Hehe, ticklish spot! You found it.", "Careful, I'm a champion tickle-fighter.", "Okay, that was a cheeky little poke!"],
+  touchLegs: ["Eek! No tickling the legs!", "Heyyy, that's a tickle zone!", "Haha, stop it, you goof!", "Nice try, but I'm faster than I look!"],
+  outfit: {
+    cozyHoodie: ["Cozy gray hoodie mode: activated.", "Hoodie weather is the best weather, fight me."],
+    emeraldSlip: ["Emerald satin slip. Feeling fancy tonight!", "Ooh, satin. Look at me being elegant."],
+    silkLounge: ["Silk lounge set. Maximum comfort, minimum effort.", "Loungewear chic. It's a whole vibe."],
+    noraBikini: ["Gold-trim bikini! Beach day, anyone?", "Sun's out, bun's up!"],
+  },
+  vrmLoaded: ["Ooh, new look loaded! What do you think?", "Ta-da, fresh model! Do you like it?"],
+};
+
+// Playful cross-reactions: when one girl is touched in Duo mode, the other sometimes chimes in.
+const CROSS = {
+  ani: { // Ani reacting to Nora being touched
+    touchHead: ["Heyyy, those are MY head pats, mister~", "Nora, don't get used to that, okay?", "Hmph. I want head pats too!"],
+    touchFace: ["Booping Nora's cheek? Save one for me!", "Ooh, cheek boops for Nora? I'm watching you~", "Un bébé phoque m'a poussée!"],
+    touchHands: ["Holding Nora's hand? What about mine, mister?", "Ahem. I'm right here, you know~", "Okay okay, share the hand-holding!"],
+    touchWaist: ["Excuse me?! Hands off my bestie, mister~", "Noraaa, he's being cheeky with you!", "Hey! I'm the jealous one here, okay?"],
+    touchLegs: ["Tickle fight? I want in!", "Careful, Nora tickles back~", "Hehe, she's so ticklish, isn't she?"],
+  },
+  nora: { // Nora reacting to Ani being touched
+    touchHead: ["Aww, look at her melting. Adorable.", "Head pats for Ani, huh? Bold.", "Okay, that's cute. I'll allow it."],
+    touchFace: ["Did you just boop Ani? She's blushing!", "Hehe, careful, Ani's cheeks are ticklish.", "Boop wars? Count me in."],
+    touchHands: ["Hand holding already? You two are sweet.", "Ooh, smooth move.", "Save a high five for me, okay?"],
+    touchWaist: ["Ooh la la, someone's feeling bold today~", "Ani, you're blushing so hard right now!", "Hehe, I saw that, mister."],
+    touchLegs: ["Tickling Ani? Brave. Very brave.", "Hehe, run, she's gonna get you back!", "I'd tickle back if I were her, just saying."],
+  },
+};
+
+const ANI_OUTFITS = [
+  { id: "blackDress",   label: "Black Lace Dress",    file: "./outfits/ani-starter.vrm" },
+  { id: "redSatin",     label: "Red Satin Two-Piece", file: "./outfits/red-lingerie.vrm" },
+  { id: "oversizedTee", label: "Oversized Tee",       file: "./outfits/oversized-tee.vrm" },
+  { id: "aniBikini",    label: "Goth-Cute Bikini",    file: "./outfits/ani-bikini.vrm" },
+];
+const NORA_OUTFITS = [
+  { id: "cozyHoodie",  label: "Cozy Gray Hoodie",      file: "./outfits/nora-starter.vrm" },
+  { id: "emeraldSlip", label: "Emerald Satin Slip",    file: "./outfits/emerald-slip.vrm" },
+  { id: "silkLounge",  label: "Silk Lounge Two-Piece", file: "./outfits/silk-lounge.vrm" },
+  { id: "noraBikini",  label: "Gold-Trim Bikini",      file: "./outfits/nora-bikini.vrm" },
+];
+// Optional extra hosted files for the first slot (checked after the starter files)
+const FIRST_SLOT_ALT = { ani: "./outfits/black-dress.vrm", nora: "./outfits/cozy-hoodie.vrm" };
+
+const $ = (id) => document.getElementById(id);
+const canvas = $("stage");
+const ui = {
+  panel: $("panel"), hideBtn: $("hideBtn"), showPanel: $("showPanel"),
+  statusDot: $("statusDot"), statusText: $("statusText"), xrBtn: $("xrBtn"),
+  toast: $("toast"), drop: $("drop"), loading: $("loading"),
+};
+
+/* =============================================================================
+ *  Renderer / Scene / Camera
+ * ========================================================================== */
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setClearColor(0x000000, 0);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.xr.enabled = true;
+
+const scene = new THREE.Scene();
+const bgColor = new THREE.Color(0x0d0c12);
+scene.background = bgColor;
+scene.fog = new THREE.Fog(0x0d0c12, 6.5, 17);
+
+const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.05, 60);
+const HOME_CAM = () => {
+  const aspect = window.innerWidth / window.innerHeight;
+  const z = aspect < 1 ? 4.6 : 3.35;
+  camera.position.set(0.35, 1.5, z);
+  controls.target.set(-0.17, 0.92, 0);
+};
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.minDistance = 0.5;
+controls.maxDistance = 10;
+controls.maxPolarAngle = Math.PI * 0.495;
+HOME_CAM();
+controls.update();
+
+const hemi = new THREE.HemisphereLight(0xf1ecf5, 0x1a141c, 0.78);
+scene.add(hemi);
+const key = new THREE.DirectionalLight(0xfff6ee, 2.1);
+key.position.set(2.2, 4, 2.6);
+key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+key.shadow.camera.near = 0.5; key.shadow.camera.far = 12;
+key.shadow.camera.left = -3.5; key.shadow.camera.right = 3.5; key.shadow.camera.top = 3.5; key.shadow.camera.bottom = -3.5;
+key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02;
+scene.add(key);
+const rimPink = new THREE.PointLight(0xff4f9a, 12, 9, 2);
+rimPink.position.set(-2.6, 1.8, -1.8);
+scene.add(rimPink);
+const rimGold = new THREE.PointLight(0xe0be78, 9, 9, 2);
+rimGold.position.set(2.6, 1.4, -2.0);
+scene.add(rimGold);
+const rimEmerald = new THREE.PointLight(0x2fbf8a, 5, 8, 2);
+rimEmerald.position.set(1.2, 0.6, -2.6);
+scene.add(rimEmerald);
+const fill = new THREE.DirectionalLight(0xf6e6ee, 0.45);
+fill.position.set(-1.5, 1.2, 3);
+scene.add(fill);
+
+const floorGroup = new THREE.Group();
+scene.add(floorGroup);
+const floorMat = new THREE.MeshStandardMaterial({ color: 0x14131a, roughness: 0.55, metalness: 0.15 });
+const floor = new THREE.Mesh(new THREE.CircleGeometry(6, 72), floorMat);
+floor.rotation.x = -Math.PI / 2;
+floor.receiveShadow = true;
+floorGroup.add(floor);
+const grid = new THREE.GridHelper(12, 48, 0xd9b978, 0x3a2a3a);
+grid.position.y = 0.002;
+grid.material.transparent = true; grid.material.opacity = 0.26;
+floorGroup.add(grid);
+
+/* =============================================================================
+ *  Placement hierarchy
+ *    stage   : user placement of the whole room (position, yaw, scale, height)
+ *      anchor (per girl): home spot (left / right / center) + duo choreography offset & turn
+ *        mover : walking offset + facing while walking, spin twirl
+ *          orient : whole-body tilt for lying poses
+ * ========================================================================== */
+const stage = new THREE.Group();
+scene.add(stage);
+const placement = { x: 0, z: 0, yaw: 0, scale: 1, height: 0 };
+function applyPlacement() {
+  stage.position.set(placement.x, placement.height, placement.z);
+  stage.rotation.set(0, placement.yaw, 0);
+  stage.scale.setScalar(placement.scale);
+}
+
+const BONES = ["hips","spine","chest","neck","head",
+  "leftShoulder","leftUpperArm","leftLowerArm","leftHand",
+  "rightShoulder","rightUpperArm","rightLowerArm","rightHand",
+  "leftUpperLeg","leftLowerLeg","leftFoot",
+  "rightUpperLeg","rightLowerLeg","rightFoot"];
+
+function mesh(geo, mat, parent, pos, rot, scl) {
+  const m = new THREE.Mesh(geo, mat);
+  if (pos) m.position.set(...pos);
+  if (rot) m.rotation.set(...rot);
+  if (scl) m.scale.set(...scl);
+  m.castShadow = true; m.receiveShadow = true;
+  if (parent) parent.add(m);
+  return m;
+}
+const sphere = (r, mat, parent, pos, scl, seg = 28) => mesh(new THREE.SphereGeometry(r, seg, Math.max(12, seg * 0.7)), mat, parent, pos, null, scl);
+const capsule = (r, len, mat, parent, pos, rot) => mesh(new THREE.CapsuleGeometry(r, len, 6, 20), mat, parent, pos, rot);
+function lathe(profile, mat, parent, pos, segments = 36) {
+  const pts = profile.map(([r, y]) => new THREE.Vector2(r, y));
+  return mesh(new THREE.LatheGeometry(pts, segments), mat, parent, pos);
+}
+
+const gltfLoader = new GLTFLoader();
+gltfLoader.register((parser) => new VRMLoaderPlugin(parser));
+const clock = new THREE.Clock();
+let voiceOn = true;
+let currentAudio = null;
+let touchBadgeTimer = null;
+const zero = () => ({ hips: { x: 0, y: 0, z: 0 } });
+function makeAniModel(ctx) {
+  ctx.applyVis = () => ctx._applyVis(ctx);
+const skinMat = new THREE.MeshPhysicalMaterial({ color: 0xffe0d2, roughness: 0.55, sheen: 0.4, sheenColor: new THREE.Color(0xffb8c8) });
+const hairMat = new THREE.MeshPhysicalMaterial({ color: 0xf3d27a, roughness: 0.38, clearcoat: 0.5, clearcoatRoughness: 0.3, sheen: 0.6, sheenColor: new THREE.Color(0xfff1b0) });
+const hairShadeMat = new THREE.MeshStandardMaterial({ color: 0xd9b35a, roughness: 0.5 });
+const blackMat = new THREE.MeshStandardMaterial({ color: 0x141014, roughness: 0.6 });
+const ribbonMat = new THREE.MeshPhysicalMaterial({ color: 0x17121a, roughness: 0.35, clearcoat: 0.6 });
+const pinkRibbonMat = new THREE.MeshPhysicalMaterial({ color: 0xff4f9a, roughness: 0.35, clearcoat: 0.6 });
+
+function buildPlaceholderAni(ctx) {
+  const root = new THREE.Group();
+  root.name = "PlaceholderAni";
+  const bone = (name, parent, pos) => {
+    const b = new THREE.Group(); b.name = name; b.position.set(...pos);
+    parent.add(b); ctx.rig[name] = b; return b;
+  };
+
+  // ---- skeleton ----
+  const hips = bone("hips", root, [0, 0.93, 0]);
+  const spine = bone("spine", hips, [0, 0.08, 0]);
+  const chest = bone("chest", spine, [0, 0.13, 0]);
+  const neck = bone("neck", chest, [0, 0.17, 0]);
+  const head = bone("head", neck, [0, 0.08, 0]);
+  const lSho = bone("leftShoulder", chest, [0.035, 0.135, 0]);
+  const lUA = bone("leftUpperArm", lSho, [0.095, 0, 0]);
+  const lLA = bone("leftLowerArm", lUA, [0.25, 0, 0]);
+  const lH = bone("leftHand", lLA, [0.215, 0, 0]);
+  const rSho = bone("rightShoulder", chest, [-0.035, 0.135, 0]);
+  const rUA = bone("rightUpperArm", rSho, [-0.095, 0, 0]);
+  const rLA = bone("rightLowerArm", rUA, [-0.25, 0, 0]);
+  const rH = bone("rightHand", rLA, [-0.215, 0, 0]);
+  const lUL = bone("leftUpperLeg", hips, [0.085, -0.05, 0]);
+  const lLL = bone("leftLowerLeg", lUL, [0, -0.40, 0]);
+  const lF = bone("leftFoot", lLL, [0, -0.39, 0]);
+  const rUL = bone("rightUpperLeg", hips, [-0.085, -0.05, 0]);
+  const rLL = bone("rightLowerLeg", rUL, [0, -0.40, 0]);
+  const rF = bone("rightFoot", rLL, [0, -0.39, 0]);
+
+  // ---- torso / body skin ----
+  lathe([[0.001, -0.12], [0.12, -0.115], [0.158, -0.06], [0.162, 0.0], [0.145, 0.06], [0.118, 0.10], [0.112, 0.14], [0.001, 0.15]], skinMat, hips);
+  lathe([[0.112, -0.03], [0.11, 0.03], [0.118, 0.09], [0.13, 0.13], [0.12, 0.16]], skinMat, spine);
+  lathe([[0.12, -0.02], [0.135, 0.04], [0.142, 0.09], [0.135, 0.14], [0.10, 0.17], [0.05, 0.185]], skinMat, chest);
+  capsule(0.042, 0.05, skinMat, neck, [0, 0.03, 0]);
+
+  // ---- arms ----
+  for (const [sho, ua, la, h, s] of [[lSho, lUA, lLA, lH, 1], [rSho, rUA, rLA, rH, -1]]) {
+    sphere(0.052, skinMat, sho, [s * 0.07, 0, 0]);
+    capsule(0.043, 0.17, skinMat, ua, [s * 0.125, 0, 0], [0, 0, s * -Math.PI / 2]);
+    sphere(0.039, skinMat, la, [0, 0, 0]);
+    capsule(0.036, 0.15, skinMat, la, [s * 0.105, 0, 0], [0, 0, s * -Math.PI / 2]);
+    sphere(0.04, skinMat, h, [s * 0.035, -0.005, 0.005], [1.25, 0.55, 0.95]);   // palm
+    sphere(0.016, skinMat, h, [s * 0.02, -0.005, 0.04], [1, 0.8, 1.4]);          // thumb
+  }
+
+  // ---- legs ----
+  for (const [ul, ll, f] of [[lUL, lLL, lF], [rUL, rLL, rF]]) {
+    sphere(0.078, skinMat, ul, [0, -0.0, 0]);
+    capsule(0.07, 0.27, skinMat, ul, [0, -0.20, 0]);
+    sphere(0.058, skinMat, ll, [0, 0, 0]);
+    capsule(0.052, 0.27, skinMat, ll, [0, -0.195, 0]);
+    sphere(0.04, skinMat, f, [0, -0.005, 0]);
+    mesh(new THREE.BoxGeometry(0.075, 0.05, 0.19), skinMat, f, [0, -0.022, 0.06]);
+    sphere(0.037, skinMat, f, [0, -0.022, 0.15], [1, 0.68, 1]);
+  }
+
+  // ---- head & face ----
+  sphere(0.132, skinMat, head, [0, 0.105, 0], [1.0, 1.1, 0.97], 40);
+  // chin taper
+  sphere(0.09, skinMat, head, [0, 0.045, 0.02], [1.0, 0.8, 0.95]);
+  // ears
+  sphere(0.026, skinMat, head, [0.126, 0.095, -0.005], [0.5, 1, 0.8]);
+  sphere(0.026, skinMat, head, [-0.126, 0.095, -0.005], [0.5, 1, 0.8]);
+
+  const eyeWhiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25 });
+  const irisMat = new THREE.MeshPhysicalMaterial({ color: 0x2f86ff, roughness: 0.15, clearcoat: 1, emissive: 0x0a3a8a, emissiveIntensity: 0.35 });
+  const irisDeepMat = new THREE.MeshStandardMaterial({ color: 0x123f9c, roughness: 0.2 });
+  const pupilMat = new THREE.MeshBasicMaterial({ color: 0x05060d });
+  const hlMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const lashMat = new THREE.MeshStandardMaterial({ color: 0x120a10, roughness: 0.5 });
+  for (const s of [1, -1]) {
+    const eye = new THREE.Group();
+    eye.position.set(s * 0.052, 0.105, 0.112);
+    head.add(eye);
+    sphere(0.036, eyeWhiteMat, eye, [0, 0, 0], [1, 1.18, 0.42], 24);
+    sphere(0.026, irisDeepMat, eye, [0, -0.002, 0.012], [1, 1.2, 0.3], 24);
+    sphere(0.021, irisMat, eye, [0, -0.004, 0.016], [1, 1.2, 0.3], 24);
+    sphere(0.011, pupilMat, eye, [0, -0.002, 0.021], [1, 1.25, 0.3], 18);
+    sphere(0.008, hlMat, eye, [s * 0.009, 0.012, 0.024], [1, 1, 0.3], 12);
+    sphere(0.004, hlMat, eye, [-s * 0.008, -0.012, 0.024], [1, 1, 0.3], 10);
+    // upper lash line
+    mesh(new THREE.TorusGeometry(0.037, 0.0045, 8, 24, Math.PI), lashMat, eye, [0, 0.004, 0.012], [0, 0, 0], [1, 1.12, 1]);
+    // outer lash flick
+    mesh(new THREE.ConeGeometry(0.004, 0.018, 6), lashMat, eye, [s * 0.038, 0.02, 0.01], [0, 0, s * -1.1]);
+    ctx.blinkTargets.push(eye);
+    // eyebrow
+    mesh(new THREE.CapsuleGeometry(0.004, 0.034, 4, 8), hairShadeMat, head, [s * 0.054, 0.158, 0.112], [0, 0, Math.PI / 2 + s * 0.12]);
+    // blush
+    const blush = sphere(0.024, new THREE.MeshBasicMaterial({ color: 0xff7aa8, transparent: true, opacity: 0.0, depthWrite: false }), head, [s * 0.083, 0.066, 0.096], [1.25, 0.7, 0.3], 16);
+    blush.castShadow = false;
+    ctx.blushMeshes.push(blush);
+  }
+  // nose
+  sphere(0.008, skinMat, head, [0, 0.075, 0.128], [0.8, 0.8, 1]);
+  // smile
+  mesh(new THREE.TorusGeometry(0.014, 0.0028, 8, 20, Math.PI * 0.9), new THREE.MeshStandardMaterial({ color: 0xb8324f, roughness: 0.4 }), head, [0, 0.05, 0.1245], [0, 0, Math.PI + 0.16], [1, 0.6, 1]);
+  // choker with tiny heart
+  mesh(new THREE.TorusGeometry(0.046, 0.008, 10, 32), blackMat, neck, [0, 0.035, 0], [Math.PI / 2, 0, 0]);
+  const heartShape = new THREE.Shape();
+  heartShape.moveTo(0, -0.012); heartShape.bezierCurveTo(-0.02, 0.004, -0.012, 0.02, 0, 0.008);
+  heartShape.bezierCurveTo(0.012, 0.02, 0.02, 0.004, 0, -0.012);
+  mesh(new THREE.ShapeGeometry(heartShape), pinkRibbonMat, neck, [0, 0.028, 0.048]);
+
+  // ---- hair ----
+  const hair = new THREE.Group(); head.add(hair);
+  // scalp cap (open at the face)
+  mesh(new THREE.SphereGeometry(0.143, 40, 28, 0, Math.PI * 2, 0, Math.PI * 0.62), hairMat, hair, [0, 0.112, -0.006], [1.02, 1.1, 1.0]);
+  // back hair mass down to shoulders
+  sphere(0.13, hairMat, hair, [0, 0.03, -0.06], [1.0, 1.35, 0.72], 32);
+  sphere(0.1, hairMat, hair, [0, -0.1, -0.075], [1.05, 1.2, 0.6], 28);
+  // side locks
+  for (const s of [1, -1]) {
+    capsule(0.03, 0.17, hairMat, hair, [s * 0.118, 0.0, 0.045], [0.05, 0, s * 0.08]);
+    sphere(0.03, hairMat, hair, [s * 0.122, -0.1, 0.04], [1, 1.2, 0.9]);
+  }
+  // bangs
+  const bangY = 0.19;
+  for (let i = -3; i <= 3; i++) {
+    const x = i * 0.034;
+    const len = 0.075 - Math.abs(i) * 0.006;
+    capsule(0.024, len, hairMat, hair, [x, bangY - len * 0.5, 0.108 - Math.abs(i) * 0.006], [0.18, 0, -i * 0.08]);
+  }
+  sphere(0.1, hairMat, hair, [0, 0.215, 0.045], [1.25, 0.55, 0.8], 28);
+  // twin pigtails
+  const pigtails = [];
+  for (const s of [1, -1]) {
+    const pg = new THREE.Group();
+    pg.position.set(s * 0.125, 0.2, -0.03);
+    hair.add(pg);
+    pigtails.push({ g: pg, s });
+    // tie band
+    mesh(new THREE.TorusGeometry(0.04, 0.012, 10, 24), ribbonMat, pg, [0, 0, 0], [0, 0, s * 0.9]);
+    // bow
+    for (const b of [1, -1]) {
+      sphere(0.035, pinkRibbonMat, pg, [s * 0.02, b * 0.035, -0.03], [0.6, 1.1, 0.35]);
+    }
+    sphere(0.014, ribbonMat, pg, [s * 0.025, 0, -0.035]);
+    // tail: cascading blobs curving outward & down
+    const pts = [[0.035, -0.03, -0.01, 0.062], [0.07, -0.11, -0.005, 0.07], [0.095, -0.2, 0.0, 0.066],
+                 [0.105, -0.29, 0.005, 0.056], [0.1, -0.37, 0.01, 0.044], [0.09, -0.435, 0.012, 0.03]];
+    pts.forEach(([x, y, z, r]) => sphere(r, hairMat, pg, [s * x, y, z], [1, 1.15, 0.9], 24));
+  }
+  root.userData.pigtails = pigtails;
+
+  buildOutfitsAni({ hips, spine, chest, lUA, rUA, lUL, rUL, lLL, rLL, lF, rF }, ctx);
+  ctx.orient.add(root);
+  return root;
+}
+
+/* ---------- Outfits for the placeholder ---------- */
+function buildOutfitsAni(b, ctx) {
+  const lace = new THREE.MeshStandardMaterial({ color: 0x0d0a0e, roughness: 0.85 });
+  const laceTrim = new THREE.MeshStandardMaterial({ color: 0x2a2028, roughness: 0.9 });
+  const dressMat = new THREE.MeshPhysicalMaterial({ color: 0x17121a, roughness: 0.55, sheen: 0.8, sheenColor: new THREE.Color(0x6a3a55), side: THREE.DoubleSide });
+  const redSatin = new THREE.MeshPhysicalMaterial({ color: 0xc8102e, roughness: 0.22, clearcoat: 0.9, clearcoatRoughness: 0.15, sheen: 1.0, sheenColor: new THREE.Color(0xff6b7f), side: THREE.DoubleSide });
+  const redDark = new THREE.MeshPhysicalMaterial({ color: 0x8c0a22, roughness: 0.3, clearcoat: 0.6 });
+  const teeMat = new THREE.MeshStandardMaterial({ color: 0x26202b, roughness: 0.9, side: THREE.DoubleSide });
+  const teePrint = new THREE.MeshStandardMaterial({ color: 0xff4f9a, roughness: 0.8 });
+  const bikiniMat = new THREE.MeshPhysicalMaterial({ color: 0x120e14, roughness: 0.4, sheen: 0.6, sheenColor: new THREE.Color(0x55223a), side: THREE.DoubleSide });
+  const stocking = new THREE.MeshPhysicalMaterial({ color: 0x1a1318, roughness: 0.5, transparent: true, opacity: 0.82, sheen: 0.5 });
+  const bootMat = new THREE.MeshPhysicalMaterial({ color: 0x0f0c10, roughness: 0.3, clearcoat: 0.8 });
+  const slipperMat = new THREE.MeshStandardMaterial({ color: 0xffb3cf, roughness: 0.95 });
+
+  const add = (id, obj) => { ctx.outfitParts[id].push(obj); return obj; };
+  const laceRing = (id, parent, radius, y, tube = 0.009, mat = lace) =>
+    add(id, mesh(new THREE.TorusGeometry(radius, tube, 8, 40), mat, parent, [0, y, 0], [Math.PI / 2, 0, 0]));
+
+  /* 1) Black Lace Dress: off-shoulder, lace trim, flared skirt */
+  {
+    const id = "blackDress";
+    add(id, lathe([[0.15, -0.06], [0.166, -0.02], [0.166, 0.04], [0.15, 0.09], [0.128, 0.115]], dressMat, b.hips));
+    add(id, lathe([[0.122, -0.02], [0.12, 0.05], [0.13, 0.1], [0.142, 0.13]], dressMat, b.spine));
+    add(id, lathe([[0.142, 0.0], [0.152, 0.05], [0.152, 0.1], [0.14, 0.135], [0.11, 0.15]], dressMat, b.chest));
+    // off-shoulder band across upper arms / shoulders
+    laceRing(id, b.chest, 0.166, 0.128, 0.014, lace);
+    for (const [ua, s] of [[b.lUA, 1], [b.rUA, -1]]) {
+      add(id, capsule(0.052, 0.05, dressMat, ua, [s * 0.05, 0, 0], [0, 0, Math.PI / 2]));
+      add(id, mesh(new THREE.TorusGeometry(0.054, 0.008, 8, 24), lace, ua, [s * 0.085, 0, 0], [0, Math.PI / 2, 0]));
+    }
+    laceRing(id, b.chest, 0.15, 0.1, 0.007, laceTrim);
+    // skirt
+    add(id, lathe([[0.165, -0.02], [0.19, -0.1], [0.235, -0.2], [0.285, -0.31], [0.3, -0.34]], dressMat, b.hips, null, 48));
+    laceRing(id, b.hips, 0.302, -0.335, 0.012, lace);
+    laceRing(id, b.hips, 0.29, -0.30, 0.006, laceTrim);
+    // waist ribbon bow at back
+    add(id, sphere(0.03, pinkRibbonMat, b.hips, [0.05, 0.0, -0.16], [1.2, 0.7, 0.5]));
+    add(id, sphere(0.03, pinkRibbonMat, b.hips, [-0.05, 0.0, -0.16], [1.2, 0.7, 0.5]));
+    // thigh-high stockings + boots
+    for (const [ul, ll, f] of [[b.lUL, b.lLL, b.lF], [b.rUL, b.rLL, b.rF]]) {
+      add(id, capsule(0.073, 0.26, stocking, ul, [0, -0.2, 0]));
+      add(id, mesh(new THREE.TorusGeometry(0.074, 0.009, 8, 28), lace, ul, [0, -0.05, 0], [Math.PI / 2, 0, 0]));
+      add(id, capsule(0.055, 0.27, stocking, ll, [0, -0.195, 0]));
+      add(id, capsule(0.05, 0.1, bootMat, ll, [0, -0.29, 0]));
+      add(id, mesh(new THREE.BoxGeometry(0.085, 0.06, 0.21), bootMat, f, [0, -0.02, 0.065]));
+      add(id, sphere(0.043, bootMat, f, [0, -0.02, 0.15], [1, 0.72, 1]));
+    }
+  }
+
+  /* 2) Red Satin Two-Piece: classy red satin bralette + boyshort with black lace */
+  {
+    const id = "redSatin";
+    // bralette
+    add(id, lathe([[0.143, 0.005], [0.153, 0.03], [0.153, 0.055]], lace, b.chest));            // black band
+    for (const s of [1, -1]) {
+      add(id, sphere(0.066, redSatin, b.chest, [s * 0.062, 0.075, 0.088], [1.05, 0.85, 0.8]));
+      add(id, mesh(new THREE.TorusGeometry(0.058, 0.006, 8, 28, Math.PI), lace, b.chest, [s * 0.062, 0.078, 0.125], [0.25, 0, Math.PI * 1.02], [1.05, 0.85, 1]));
+      // straps
+      add(id, mesh(new THREE.BoxGeometry(0.014, 0.1, 0.008), lace, b.chest, [s * 0.075, 0.135, 0.07], [-0.35, 0, s * 0.15]));
+      add(id, mesh(new THREE.BoxGeometry(0.014, 0.09, 0.008), lace, b.chest, [s * 0.075, 0.135, -0.075], [0.35, 0, -s * 0.15]));
+    }
+    add(id, lathe([[0.13, 0.07], [0.137, 0.1], [0.134, 0.12]], redDark, b.chest));  // back band
+    add(id, sphere(0.012, pinkRibbonMat, b.chest, [0, 0.05, 0.15]));               // tiny center bow
+    // boyshort
+    add(id, lathe([[0.125, -0.15], [0.16, -0.13], [0.172, -0.06], [0.168, 0.0], [0.15, 0.045]], redSatin, b.hips));
+    laceRing(id, b.hips, 0.153, 0.04, 0.009, lace);
+    for (const ul of [b.lUL, b.rUL]) {
+      laceRing(id, ul, 0.079, -0.07, 0.008, lace);
+      add(id, capsule(0.076, 0.03, redSatin, ul, [0, -0.045, 0]));
+    }
+  }
+
+  /* 3) Oversized Tee: cozy sleepover shirt */
+  {
+    const id = "oversizedTee";
+    add(id, lathe([[0.2, -0.3], [0.205, -0.22], [0.2, -0.1], [0.19, 0.0], [0.18, 0.08]], teeMat, b.hips, null, 40));
+    add(id, lathe([[0.18, -0.02], [0.175, 0.06], [0.18, 0.12]], teeMat, b.spine));
+    add(id, lathe([[0.18, 0.0], [0.185, 0.06], [0.18, 0.12], [0.14, 0.165], [0.075, 0.18]], teeMat, b.chest));
+    laceRing(id, b.hips, 0.203, -0.295, 0.008, laceTrim);
+    // loose sleeves
+    for (const [ua, s] of [[b.lUA, 1], [b.rUA, -1]]) {
+      add(id, capsule(0.066, 0.12, teeMat, ua, [s * 0.08, 0, 0], [0, 0, Math.PI / 2]));
+    }
+    // pink heart print
+    const hs = new THREE.Shape();
+    hs.moveTo(0, -0.03); hs.bezierCurveTo(-0.05, 0.01, -0.03, 0.05, 0, 0.02);
+    hs.bezierCurveTo(0.03, 0.05, 0.05, 0.01, 0, -0.03);
+    add(id, mesh(new THREE.ShapeGeometry(hs), teePrint, b.chest, [0, 0.07, 0.184]));
+    // neckline trim
+    add(id, mesh(new THREE.TorusGeometry(0.072, 0.006, 8, 28), pinkRibbonMat, b.chest, [0, 0.178, 0], [Math.PI / 2, 0, 0]));
+    // cozy socks
+    for (const [ll, f] of [[b.lLL, b.lF], [b.rLL, b.rF]]) {
+      add(id, capsule(0.055, 0.2, slipperMat, ll, [0, -0.24, 0]));
+      add(id, mesh(new THREE.BoxGeometry(0.082, 0.058, 0.2), slipperMat, f, [0, -0.02, 0.062]));
+      add(id, sphere(0.041, slipperMat, f, [0, -0.02, 0.15], [1, 0.72, 1]));
+    }
+  }
+
+  /* 4) Goth-Cute Bikini: black with red accents */
+  {
+    const id = "aniBikini";
+    for (const s of [1, -1]) {
+      add(id, sphere(0.064, bikiniMat, b.chest, [s * 0.062, 0.075, 0.09], [1.05, 0.82, 0.78]));
+      add(id, sphere(0.014, redSatin, b.chest, [s * 0.062, 0.075, 0.14]));      // red accent gem
+      add(id, mesh(new THREE.BoxGeometry(0.012, 0.11, 0.007), redDark, b.chest, [s * 0.07, 0.14, 0.065], [-0.35, 0, s * 0.2]));
+    }
+    // tie band around the back
+    add(id, lathe([[0.135, 0.06], [0.14, 0.08]], bikiniMat, b.chest));
+    add(id, mesh(new THREE.BoxGeometry(0.1, 0.012, 0.008), bikiniMat, b.chest, [0, 0.075, 0.13]));
+    // bottom
+    add(id, lathe([[0.06, -0.16], [0.13, -0.14], [0.165, -0.07], [0.166, -0.02], [0.15, 0.035]], bikiniMat, b.hips));
+    laceRing(id, b.hips, 0.153, 0.03, 0.006, redSatin);
+    for (const s of [1, -1]) {
+      add(id, sphere(0.026, redSatin, b.hips, [s * 0.15, 0.03, 0.02], [0.7, 1.1, 0.6]));  // side bows
+    }
+    // sandals
+    for (const f of [b.lF, b.rF]) {
+      add(id, mesh(new THREE.BoxGeometry(0.08, 0.018, 0.2), blackMat, f, [0, -0.045, 0.065]));
+      add(id, mesh(new THREE.TorusGeometry(0.04, 0.005, 6, 18, Math.PI), redSatin, f, [0, -0.02, 0.06], [0, 0, 0]));
+    }
+  }
+  ctx._applyVis(ctx);
+}
+ctx._applyVis = function (ctx) {
+  ctx.OUTFITS.forEach((o, i) => ctx.outfitParts[o.id].forEach(m => m.visible = (i === ctx.currentOutfit)));
+}
+
+  return buildPlaceholderAni(ctx);
+}
+
+function makeNoraModel(ctx) {
+  ctx.applyVis = () => ctx._applyVis(ctx);
+const skinMat = new THREE.MeshPhysicalMaterial({ color: 0xffe0d2, roughness: 0.55, sheen: 0.4, sheenColor: new THREE.Color(0xffb8c8) });
+const hairMat = new THREE.MeshPhysicalMaterial({ color: 0x4a2f22, roughness: 0.42, clearcoat: 0.45, clearcoatRoughness: 0.35, sheen: 0.6, sheenColor: new THREE.Color(0x8a5a3c) });
+const hairShadeMat = new THREE.MeshStandardMaterial({ color: 0x33201a, roughness: 0.55 });
+const blackMat = new THREE.MeshStandardMaterial({ color: 0x141014, roughness: 0.6 });
+const ribbonMat = new THREE.MeshPhysicalMaterial({ color: 0x17121a, roughness: 0.35, clearcoat: 0.6 });
+
+function buildPlaceholderNora(ctx) {
+  const root = new THREE.Group();
+  root.name = "PlaceholderNora";
+  const bone = (name, parent, pos) => {
+    const b = new THREE.Group(); b.name = name; b.position.set(...pos);
+    parent.add(b); ctx.rig[name] = b; return b;
+  };
+
+  // ---- skeleton ----
+  const hips = bone("hips", root, [0, 0.93, 0]);
+  const spine = bone("spine", hips, [0, 0.08, 0]);
+  const chest = bone("chest", spine, [0, 0.13, 0]);
+  const neck = bone("neck", chest, [0, 0.17, 0]);
+  const head = bone("head", neck, [0, 0.08, 0]);
+  const lSho = bone("leftShoulder", chest, [0.035, 0.135, 0]);
+  const lUA = bone("leftUpperArm", lSho, [0.095, 0, 0]);
+  const lLA = bone("leftLowerArm", lUA, [0.25, 0, 0]);
+  const lH = bone("leftHand", lLA, [0.215, 0, 0]);
+  const rSho = bone("rightShoulder", chest, [-0.035, 0.135, 0]);
+  const rUA = bone("rightUpperArm", rSho, [-0.095, 0, 0]);
+  const rLA = bone("rightLowerArm", rUA, [-0.25, 0, 0]);
+  const rH = bone("rightHand", rLA, [-0.215, 0, 0]);
+  const lUL = bone("leftUpperLeg", hips, [0.085, -0.05, 0]);
+  const lLL = bone("leftLowerLeg", lUL, [0, -0.40, 0]);
+  const lF = bone("leftFoot", lLL, [0, -0.39, 0]);
+  const rUL = bone("rightUpperLeg", hips, [-0.085, -0.05, 0]);
+  const rLL = bone("rightLowerLeg", rUL, [0, -0.40, 0]);
+  const rF = bone("rightFoot", rLL, [0, -0.39, 0]);
+
+  // ---- torso / body skin ----
+  lathe([[0.001, -0.12], [0.12, -0.115], [0.158, -0.06], [0.162, 0.0], [0.145, 0.06], [0.118, 0.10], [0.112, 0.14], [0.001, 0.15]], skinMat, hips);
+  lathe([[0.112, -0.03], [0.11, 0.03], [0.118, 0.09], [0.13, 0.13], [0.12, 0.16]], skinMat, spine);
+  lathe([[0.12, -0.02], [0.135, 0.04], [0.142, 0.09], [0.135, 0.14], [0.10, 0.17], [0.05, 0.185]], skinMat, chest);
+  capsule(0.042, 0.05, skinMat, neck, [0, 0.03, 0]);
+
+  // ---- arms ----
+  for (const [sho, ua, la, h, s] of [[lSho, lUA, lLA, lH, 1], [rSho, rUA, rLA, rH, -1]]) {
+    sphere(0.052, skinMat, sho, [s * 0.07, 0, 0]);
+    capsule(0.043, 0.17, skinMat, ua, [s * 0.125, 0, 0], [0, 0, s * -Math.PI / 2]);
+    sphere(0.039, skinMat, la, [0, 0, 0]);
+    capsule(0.036, 0.15, skinMat, la, [s * 0.105, 0, 0], [0, 0, s * -Math.PI / 2]);
+    sphere(0.04, skinMat, h, [s * 0.035, -0.005, 0.005], [1.25, 0.55, 0.95]);   // palm
+    sphere(0.016, skinMat, h, [s * 0.02, -0.005, 0.04], [1, 0.8, 1.4]);          // thumb
+  }
+
+  // ---- legs ----
+  for (const [ul, ll, f] of [[lUL, lLL, lF], [rUL, rLL, rF]]) {
+    sphere(0.078, skinMat, ul, [0, -0.0, 0]);
+    capsule(0.07, 0.27, skinMat, ul, [0, -0.20, 0]);
+    sphere(0.058, skinMat, ll, [0, 0, 0]);
+    capsule(0.052, 0.27, skinMat, ll, [0, -0.195, 0]);
+    sphere(0.04, skinMat, f, [0, -0.005, 0]);
+    mesh(new THREE.BoxGeometry(0.075, 0.05, 0.19), skinMat, f, [0, -0.022, 0.06]);
+    sphere(0.037, skinMat, f, [0, -0.022, 0.15], [1, 0.68, 1]);
+  }
+
+  // ---- head & face ----
+  sphere(0.132, skinMat, head, [0, 0.105, 0], [1.0, 1.1, 0.97], 40);
+  // chin taper
+  sphere(0.09, skinMat, head, [0, 0.045, 0.02], [1.0, 0.8, 0.95]);
+  // ears
+  sphere(0.026, skinMat, head, [0.126, 0.095, -0.005], [0.5, 1, 0.8]);
+  sphere(0.026, skinMat, head, [-0.126, 0.095, -0.005], [0.5, 1, 0.8]);
+
+  const eyeWhiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25 });
+  const irisMat = new THREE.MeshPhysicalMaterial({ color: 0xb07a3c, roughness: 0.15, clearcoat: 1, emissive: 0x5a3410, emissiveIntensity: 0.3 });
+  const irisDeepMat = new THREE.MeshStandardMaterial({ color: 0x5e3a18, roughness: 0.2 });
+  const pupilMat = new THREE.MeshBasicMaterial({ color: 0x05060d });
+  const hlMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const lashMat = new THREE.MeshStandardMaterial({ color: 0x120a10, roughness: 0.5 });
+  for (const s of [1, -1]) {
+    const eye = new THREE.Group();
+    eye.position.set(s * 0.052, 0.105, 0.112);
+    head.add(eye);
+    sphere(0.036, eyeWhiteMat, eye, [0, 0, 0], [1, 1.18, 0.42], 24);
+    sphere(0.026, irisDeepMat, eye, [0, -0.002, 0.012], [1, 1.2, 0.3], 24);
+    sphere(0.021, irisMat, eye, [0, -0.004, 0.016], [1, 1.2, 0.3], 24);
+    sphere(0.011, pupilMat, eye, [0, -0.002, 0.021], [1, 1.25, 0.3], 18);
+    sphere(0.008, hlMat, eye, [s * 0.009, 0.012, 0.024], [1, 1, 0.3], 12);
+    sphere(0.004, hlMat, eye, [-s * 0.008, -0.012, 0.024], [1, 1, 0.3], 10);
+    // upper lash line
+    mesh(new THREE.TorusGeometry(0.037, 0.0045, 8, 24, Math.PI), lashMat, eye, [0, 0.004, 0.012], [0, 0, 0], [1, 1.12, 1]);
+    // outer lash flick
+    mesh(new THREE.ConeGeometry(0.004, 0.018, 6), lashMat, eye, [s * 0.038, 0.02, 0.01], [0, 0, s * -1.1]);
+    ctx.blinkTargets.push(eye);
+    // eyebrow
+    mesh(new THREE.CapsuleGeometry(0.004, 0.034, 4, 8), hairShadeMat, head, [s * 0.054, 0.158, 0.112], [0, 0, Math.PI / 2 + s * 0.12]);
+    // blush
+    const blush = sphere(0.024, new THREE.MeshBasicMaterial({ color: 0xff7aa8, transparent: true, opacity: 0.0, depthWrite: false }), head, [s * 0.083, 0.066, 0.096], [1.25, 0.7, 0.3], 16);
+    blush.castShadow = false;
+    ctx.blushMeshes.push(blush);
+  }
+  // nose
+  sphere(0.008, skinMat, head, [0, 0.075, 0.128], [0.8, 0.8, 1]);
+  // smile
+  mesh(new THREE.TorusGeometry(0.014, 0.0028, 8, 20, Math.PI * 0.9), new THREE.MeshStandardMaterial({ color: 0xb8324f, roughness: 0.4 }), head, [0, 0.05, 0.1245], [0, 0, Math.PI + 0.16], [1, 0.6, 1]);
+  // slim gold necklace with tiny pendant
+  const goldMat = new THREE.MeshStandardMaterial({ color: 0xe0be78, roughness: 0.28, metalness: 0.85 });
+  mesh(new THREE.TorusGeometry(0.047, 0.0035, 10, 32), goldMat, neck, [0, 0.03, 0], [Math.PI / 2, 0, 0]);
+  const heartShape = new THREE.Shape();
+  heartShape.moveTo(0, -0.012); heartShape.bezierCurveTo(-0.02, 0.004, -0.012, 0.02, 0, 0.008);
+  heartShape.bezierCurveTo(0.012, 0.02, 0.02, 0.004, 0, -0.012);
+  sphere(0.007, goldMat, neck, [0, 0.012, 0.05], [1, 1.3, 0.6]);
+
+  // ---- hair ----
+  const hair = new THREE.Group(); head.add(hair);
+  // scalp cap (open at the face)
+  // phi is measured so the +Z (face) direction sits at phi = PI/2; leave a front opening for the face
+  const capPhiStart = Math.PI / 2 + 1.02, capPhiLen = Math.PI * 2 - 2.04;
+  mesh(new THREE.SphereGeometry(0.143, 40, 28, capPhiStart, capPhiLen, 0, Math.PI * 0.66), hairMat, hair, [0, 0.112, -0.006], null, [1.02, 1.1, 1.0]);
+  // back hair mass down to shoulders
+  sphere(0.13, hairMat, hair, [0, 0.03, -0.06], [1.0, 1.35, 0.72], 32);
+  sphere(0.1, hairMat, hair, [0, -0.1, -0.075], [1.05, 1.2, 0.6], 28);
+  // side locks
+  for (const s of [1, -1]) {
+    capsule(0.03, 0.17, hairMat, hair, [s * 0.118, 0.0, 0.045], [0.05, 0, s * 0.08]);
+    sphere(0.03, hairMat, hair, [s * 0.122, -0.1, 0.04], [1, 1.2, 0.9]);
+  }
+  // bangs
+  const bangY = 0.19;
+  for (let i = -3; i <= 3; i++) {
+    const x = i * 0.034;
+    const len = 0.075 - Math.abs(i) * 0.006;
+    capsule(0.024, len, hairMat, hair, [x, bangY - len * 0.5, 0.108 - Math.abs(i) * 0.006], [0.18, 0, -i * 0.08]);
+  }
+  sphere(0.1, hairMat, hair, [0, 0.215, 0.045], [1.25, 0.55, 0.8], 28);
+  // cute top bun (Nora) — kept as one sway group so the hair-sway animation still works
+  const pigtails = [];
+  {
+    const bun = new THREE.Group();
+    bun.position.set(0, 0.245, -0.055);
+    hair.add(bun);
+    pigtails.push({ g: bun, s: 1 });
+    // gold scrunchie ring at the base
+    mesh(new THREE.TorusGeometry(0.05, 0.011, 10, 28), goldMat, bun, [0, -0.012, 0], [Math.PI / 2 - 0.25, 0, 0]);
+    // bun mass
+    sphere(0.068, hairMat, bun, [0, 0.035, 0], [1.1, 0.9, 1.0], 32);
+    sphere(0.04, hairShadeMat, bun, [0, 0.062, 0.012], [1.0, 0.45, 0.9], 20);
+    // little swirl hint
+    mesh(new THREE.TorusGeometry(0.034, 0.007, 8, 24), hairShadeMat, bun, [0, 0.07, 0.004], [Math.PI / 2 - 0.2, 0, 0]);
+    // loose face-framing strands tucked behind ears (short, casual-chic)
+    for (const sd of [1, -1]) {
+      capsule(0.018, 0.07, hairMat, hair, [sd * 0.112, -0.035, 0.055], [0.05, 0, sd * 0.1]);
+    }
+    // gold hoop earrings
+    for (const sd of [1, -1]) {
+      mesh(new THREE.TorusGeometry(0.017, 0.0028, 8, 24), goldMat, head, [sd * 0.132, 0.058, -0.004], [0, Math.PI / 2, 0]);
+    }
+  }
+  root.userData.pigtails = pigtails;
+
+  buildOutfitsNora({ hips, spine, chest, lUA, rUA, lUL, rUL, lLL, rLL, lF, rF }, ctx);
+  ctx.orient.add(root);
+  return root;
+}
+
+/* ---------- Outfits for the placeholder ---------- */
+function buildOutfitsNora(b, ctx) {
+  const gold = new THREE.MeshStandardMaterial({ color: 0xe0be78, roughness: 0.28, metalness: 0.85 });
+  const hoodieMat = new THREE.MeshStandardMaterial({ color: 0x8b8f93, roughness: 0.92, side: THREE.DoubleSide });
+  const hoodieDark = new THREE.MeshStandardMaterial({ color: 0x5f6468, roughness: 0.9, side: THREE.DoubleSide });
+  const joggerMat = new THREE.MeshStandardMaterial({ color: 0x3a3d40, roughness: 0.9 });
+  const sneakerMat = new THREE.MeshStandardMaterial({ color: 0xf1ece2, roughness: 0.7 });
+  const emerald = new THREE.MeshPhysicalMaterial({ color: 0x0f6b4f, roughness: 0.2, clearcoat: 0.9, clearcoatRoughness: 0.12, sheen: 1.0, sheenColor: new THREE.Color(0x5fd6a8), side: THREE.DoubleSide });
+  const emeraldDark = new THREE.MeshPhysicalMaterial({ color: 0x0a4a37, roughness: 0.28, clearcoat: 0.6, side: THREE.DoubleSide });
+  const silk = new THREE.MeshPhysicalMaterial({ color: 0xe9dcc0, roughness: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.25, sheen: 1.0, sheenColor: new THREE.Color(0xfff4dc), side: THREE.DoubleSide });
+  const silkTrim = new THREE.MeshPhysicalMaterial({ color: 0x1f7a5a, roughness: 0.32, clearcoat: 0.5, side: THREE.DoubleSide });
+  const slipperMat = new THREE.MeshStandardMaterial({ color: 0xd9c7a3, roughness: 0.95 });
+  const bikiniMat = new THREE.MeshPhysicalMaterial({ color: 0x146b50, roughness: 0.38, sheen: 0.7, sheenColor: new THREE.Color(0x6fd8ae), side: THREE.DoubleSide });
+
+  const add = (id, obj) => { ctx.outfitParts[id].push(obj); return obj; };
+  const ring = (id, parent, radius, y, tube = 0.009, mat = gold) =>
+    add(id, mesh(new THREE.TorusGeometry(radius, tube, 8, 40), mat, parent, [0, y, 0], [Math.PI / 2, 0, 0]));
+
+  /* 1) Cozy Gray Hoodie: relaxed hoodie with hood, pocket, charcoal joggers, white sneakers */
+  {
+    const id = "cozyHoodie";
+    add(id, lathe([[0.2, -0.12], [0.205, -0.06], [0.2, 0.02], [0.19, 0.08]], hoodieMat, b.hips, null, 40));
+    add(id, lathe([[0.19, -0.02], [0.185, 0.06], [0.19, 0.12]], hoodieMat, b.spine));
+    add(id, lathe([[0.188, 0.0], [0.192, 0.06], [0.186, 0.12], [0.15, 0.165], [0.08, 0.18]], hoodieMat, b.chest));
+    ring(id, b.hips, 0.203, -0.115, 0.012, hoodieDark);                 // ribbed hem
+    // hood bunched behind the neck
+    add(id, sphere(0.1, hoodieDark, b.chest, [0, 0.15, -0.1], [1.25, 0.7, 0.75], 24));
+    // long sleeves with cuffs
+    for (const [ua, la, s] of [[b.lUA, b.lLA, 1], [b.rUA, b.rLA, -1]]) {
+      add(id, capsule(0.058, 0.17, hoodieMat, ua, [s * 0.12, 0, 0], [0, 0, Math.PI / 2]));
+      add(id, capsule(0.05, 0.13, hoodieMat, la, [s * 0.09, 0, 0], [0, 0, Math.PI / 2]));
+      add(id, mesh(new THREE.TorusGeometry(0.046, 0.009, 8, 24), hoodieDark, la, [s * 0.18, 0, 0], [0, Math.PI / 2, 0]));
+    }
+    // kangaroo pocket + drawstrings
+    add(id, sphere(0.07, hoodieDark, b.spine, [0, 0.0, 0.1], [1.25, 0.7, 0.25], 20));
+    for (const s of [1, -1]) {
+      add(id, capsule(0.004, 0.09, gold, b.chest, [s * 0.028, 0.1, 0.15]));
+      add(id, sphere(0.007, gold, b.chest, [s * 0.028, 0.05, 0.152]));
+    }
+    // charcoal joggers
+    for (const [ul, ll, f] of [[b.lUL, b.lLL, b.lF], [b.rUL, b.rLL, b.rF]]) {
+      add(id, capsule(0.076, 0.27, joggerMat, ul, [0, -0.2, 0]));
+      add(id, capsule(0.058, 0.25, joggerMat, ll, [0, -0.19, 0]));
+      add(id, mesh(new THREE.TorusGeometry(0.054, 0.009, 8, 24), hoodieDark, ll, [0, -0.33, 0], [Math.PI / 2, 0, 0]));
+      // sneakers
+      add(id, mesh(new THREE.BoxGeometry(0.086, 0.058, 0.21), sneakerMat, f, [0, -0.02, 0.065]));
+      add(id, sphere(0.044, sneakerMat, f, [0, -0.02, 0.15], [1, 0.72, 1]));
+      add(id, mesh(new THREE.BoxGeometry(0.09, 0.012, 0.215), hoodieDark, f, [0, -0.048, 0.065]));
+    }
+    add(id, lathe([[0.15, -0.13], [0.168, -0.08], [0.166, -0.02], [0.15, 0.035]], joggerMat, b.hips));
+  }
+
+  /* 2) Emerald Satin Slip: sleek satin slip dress with gold straps and hem trim */
+  {
+    const id = "emeraldSlip";
+    add(id, lathe([[0.21, -0.42], [0.2, -0.34], [0.185, -0.24], [0.172, -0.12], [0.166, -0.02], [0.16, 0.04]], emerald, b.hips, null, 44));
+    ring(id, b.hips, 0.211, -0.418, 0.005, gold);
+    add(id, lathe([[0.122, -0.02], [0.12, 0.05], [0.13, 0.1], [0.142, 0.13]], emerald, b.spine));
+    add(id, lathe([[0.143, 0.0], [0.152, 0.05], [0.15, 0.1], [0.14, 0.13]], emerald, b.chest));
+    ring(id, b.chest, 0.141, 0.128, 0.004, gold);                       // gold neckline trim
+    for (const s of [1, -1]) {                                          // thin gold straps
+      add(id, mesh(new THREE.BoxGeometry(0.008, 0.075, 0.006), gold, b.chest, [s * 0.075, 0.16, 0.06], [-0.3, 0, s * 0.1]));
+      add(id, mesh(new THREE.BoxGeometry(0.008, 0.07, 0.006), gold, b.chest, [s * 0.075, 0.155, -0.065], [0.3, 0, -s * 0.1]));
+    }
+    // emerald heels with gold ankle strap
+    for (const [ll, f] of [[b.lLL, b.lF], [b.rLL, b.rF]]) {
+      add(id, mesh(new THREE.TorusGeometry(0.046, 0.005, 6, 20), gold, ll, [0, -0.35, 0], [Math.PI / 2, 0, 0]));
+      add(id, mesh(new THREE.BoxGeometry(0.076, 0.03, 0.2), emeraldDark, f, [0, -0.032, 0.065]));
+      add(id, sphere(0.038, emeraldDark, f, [0, -0.03, 0.15], [1, 0.6, 1]));
+      add(id, mesh(new THREE.BoxGeometry(0.03, 0.05, 0.03), gold, f, [0, -0.04, -0.02]));
+    }
+  }
+
+  /* 3) Silk Lounge Two-Piece: champagne silk camisole + lounge shorts with emerald piping */
+  {
+    const id = "silkLounge";
+    add(id, lathe([[0.15, -0.02], [0.15, 0.02], [0.155, 0.08]], silk, b.hips));
+    add(id, lathe([[0.132, -0.02], [0.128, 0.05], [0.138, 0.1], [0.146, 0.125]], silk, b.spine));
+    add(id, lathe([[0.146, 0.0], [0.152, 0.05], [0.15, 0.09], [0.14, 0.115]], silk, b.chest));
+    ring(id, b.chest, 0.141, 0.113, 0.005, silkTrim);
+    for (const s of [1, -1]) {
+      add(id, mesh(new THREE.BoxGeometry(0.01, 0.08, 0.006), silkTrim, b.chest, [s * 0.072, 0.145, 0.062], [-0.3, 0, s * 0.12]));
+      add(id, mesh(new THREE.BoxGeometry(0.01, 0.075, 0.006), silkTrim, b.chest, [s * 0.072, 0.142, -0.066], [0.3, 0, -s * 0.12]));
+    }
+    // shorts
+    add(id, lathe([[0.15, -0.14], [0.168, -0.11], [0.172, -0.05], [0.166, 0.0], [0.15, 0.04]], silk, b.hips));
+    ring(id, b.hips, 0.153, 0.035, 0.006, silkTrim);
+    for (const ul of [b.lUL, b.rUL]) {
+      add(id, capsule(0.078, 0.05, silk, ul, [0, -0.06, 0]));
+      ring(id, ul, 0.079, -0.1, 0.005, silkTrim);
+    }
+    // cozy slippers
+    for (const f of [b.lF, b.rF]) {
+      add(id, mesh(new THREE.BoxGeometry(0.082, 0.04, 0.2), slipperMat, f, [0, -0.028, 0.065]));
+      add(id, sphere(0.042, slipperMat, f, [0, -0.022, 0.15], [1, 0.7, 1]));
+    }
+  }
+
+  /* 4) Gold-Trim Bikini: emerald with champagne-gold trim */
+  {
+    const id = "noraBikini";
+    for (const s of [1, -1]) {
+      add(id, sphere(0.064, bikiniMat, b.chest, [s * 0.062, 0.075, 0.09], [1.05, 0.82, 0.78]));
+      add(id, mesh(new THREE.TorusGeometry(0.056, 0.004, 8, 28, Math.PI), gold, b.chest, [s * 0.062, 0.078, 0.126], [0.25, 0, Math.PI * 1.02], [1.05, 0.85, 1]));
+      add(id, mesh(new THREE.BoxGeometry(0.01, 0.11, 0.006), gold, b.chest, [s * 0.07, 0.14, 0.065], [-0.35, 0, s * 0.2]));
+    }
+    add(id, lathe([[0.135, 0.06], [0.14, 0.08]], bikiniMat, b.chest));
+    add(id, mesh(new THREE.BoxGeometry(0.1, 0.01, 0.007), gold, b.chest, [0, 0.075, 0.13]));
+    add(id, lathe([[0.06, -0.16], [0.13, -0.14], [0.165, -0.07], [0.166, -0.02], [0.15, 0.035]], bikiniMat, b.hips));
+    ring(id, b.hips, 0.153, 0.03, 0.005, gold);
+    for (const s of [1, -1]) {
+      add(id, sphere(0.02, gold, b.hips, [s * 0.15, 0.03, 0.02], [0.7, 1.0, 0.6]));   // gold side rings
+    }
+    for (const f of [b.lF, b.rF]) {
+      add(id, mesh(new THREE.BoxGeometry(0.08, 0.016, 0.2), emeraldDark, f, [0, -0.045, 0.065]));
+      add(id, mesh(new THREE.TorusGeometry(0.04, 0.004, 6, 18, Math.PI), gold, f, [0, -0.02, 0.06], [0, 0, 0]));
+    }
+  }
+  ctx._applyVis(ctx);
+}
+ctx._applyVis = function (ctx) {
+  ctx.OUTFITS.forEach((o, i) => ctx.outfitParts[o.id].forEach(m => m.visible = (i === ctx.currentOutfit)));
+}
+
+  return buildPlaceholderNora(ctx);
+}
+
+/* =============================================================================
+ *  Pose library.  Rotations are LOCAL EULERS IN DEGREES [x, y, z] relative to
+ *  the T-pose rest (arms along ±X, facing +Z), exactly like VRM normalized bones.
+ *    arms:  leftUpperArm z negative = down,  rightUpperArm z positive = down
+ *    legs:  upperLeg x negative = swing forward;  lowerLeg x positive = bend knee (heel back)
+ *  root.tilt: whole-body pitch (deg, negative = onto back, positive = onto belly)
+ *  root.lift: extra height (m) so the body rests on the floor when tilted
+ *  hipsY:   vertical offset of the hips (m)
+ * ========================================================================== */
+const ARM_DOWN_L = [0, 0, -74], ARM_DOWN_R = [0, 0, 74];
+const POSES = {
+  idle: {
+    bones: {
+      leftUpperArm: ARM_DOWN_L, rightUpperArm: ARM_DOWN_R,
+      leftLowerArm: [0, -12, -6], rightLowerArm: [0, 12, 6],
+      leftUpperLeg: [0, 0, -2], rightUpperLeg: [0, 0, 2],
+      head: [0, 0, 6],
+    },
+  },
+  sit: {
+    hipsY: -0.79,
+    bones: {
+      hips: [-6, -22, 0], spine: [5, 8, 3], chest: [3, 6, 0], head: [-2, 10, 5],
+      leftUpperLeg: [-72, -38, -12], rightUpperLeg: [-62, -62, -8],
+      leftLowerLeg: [118, 0, 0], rightLowerLeg: [128, 0, 0],
+      leftFoot: [25, 0, 0], rightFoot: [25, 0, 0],
+      leftUpperArm: [18, 0, -58], rightUpperArm: [22, 0, 58],
+      leftLowerArm: [-12, -28, 0], rightLowerArm: [-12, 28, 0],
+    },
+  },
+  back: {
+    root: { tilt: -64, lift: 0.12, shift: -0.75, turn: 180 },
+    bones: {
+      spine: [-6, 0, 0], chest: [-8, 0, 0], neck: [-12, 0, 0], head: [-8, 28, 4],
+      leftUpperArm: [38, 0, -52], rightUpperArm: [38, 0, 52],
+      leftLowerArm: [-72, -62, 0], rightLowerArm: [-72, 62, 0],
+      leftUpperLeg: [-6, 0, -4], rightUpperLeg: [-22, 8, 4],
+      leftLowerLeg: [4, 0, 0], rightLowerLeg: [48, 0, 0],
+      leftFoot: [20, 0, 0], rightFoot: [20, 0, 0],
+    },
+  },
+  belly: {
+    root: { tilt: 90, lift: 0.17, shift: -0.95 },
+    bones: {
+      spine: [-8, 0, 0], chest: [-16, 0, 0], neck: [-14, 0, 0], head: [-12, 0, 0],
+      leftUpperArm: [0, -62, -62], rightUpperArm: [0, 62, 62],
+      leftLowerArm: [0, -72, 0], rightLowerArm: [0, 72, 0],
+      leftUpperLeg: [4, 0, -6], rightUpperLeg: [4, 0, 6],
+      leftLowerLeg: [95, 0, 0], rightLowerLeg: [95, 0, 0],
+      leftFoot: [-20, 0, 0], rightFoot: [-20, 0, 0],
+    },
+  },
+  dance: {
+    bones: {
+      leftUpperArm: [0, 0, -38], rightUpperArm: [0, 0, 38],
+      leftLowerArm: [0, -55, -35], rightLowerArm: [0, 55, 35],
+      leftUpperLeg: [0, 0, -3], rightUpperLeg: [0, 0, 3],
+      head: [0, 0, -5],
+    },
+  },
+  walk: {
+    bones: {
+      leftUpperArm: ARM_DOWN_L, rightUpperArm: ARM_DOWN_R,
+      leftLowerArm: [0, -18, 0], rightLowerArm: [0, 18, 0],
+    },
+  },
+  kneel: {
+    hipsY: -0.40,
+    bones: {
+      hips: [-4, 0, 0], spine: [2, 0, 0], head: [4, 0, 4],
+      leftUpperLeg: [-4, 0, -3], rightUpperLeg: [-4, 0, 3],
+      leftLowerLeg: [86, 0, 0], rightLowerLeg: [86, 0, 0],
+      leftFoot: [72, 0, 0], rightFoot: [72, 0, 0],
+      leftUpperArm: [-6, 0, -70], rightUpperArm: [-6, 0, 70],
+      leftLowerArm: [-38, -42, 0], rightLowerArm: [-38, 42, 0],
+    },
+  },
+};
+const ACTION_DUR = { stretch: 3.4, wave: 2.8, kiss: 3.0, spin: 1.6 };
+const smooth = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+const REACT_DUR = 2.2;
+const TOUCH_ZONES = {
+  touchHead:  { label: "Head & Hair",  hearts: 3, fx: ["♥", "💗", "💕"] },
+  touchFace:  { label: "Face & Cheek", hearts: 2, fx: ["💗", "♡", "✨"] },
+  touchHands: { label: "Hands & Arms", hearts: 2, fx: ["♥", "💕"] },
+  touchWaist: { label: "Waist & Hips", hearts: 4, fx: ["✨", "💖", "✦", "💫"] },
+  touchLegs:  { label: "Legs",         hearts: 2, fx: ["✨", "♡"] },
+};
+const _headWorld = new THREE.Vector3();
+const _camWorld = new THREE.Vector3();
+const _local = new THREE.Vector3();
+const _bubblePos = new THREE.Vector3();
+const _zb = {};
+const _faceCam = new THREE.Vector3();
+const _p = new THREE.Vector3(), _a = new THREE.Vector3(), _b2 = new THREE.Vector3(), _c = new THREE.Vector3();
+const _xrM = new THREE.Matrix4();
+
+class Girl {
+  constructor(def) {
+    this.id = def.id; this.name = def.name;
+    this.OUTFITS = def.outfits; this.LINES = def.lines; this.CUSTOM_AUDIO = def.audio;
+    this.bubble = $(def.bubbleId);
+    this.placement = placement;
+    this.anchor = new THREE.Group();
+    this.mover = new THREE.Group();
+    this.orient = new THREE.Group();
+    this.anchor.add(this.mover); this.mover.add(this.orient);
+    stage.add(this.anchor);
+    this.rig = {};
+    this.outfitParts = {};
+    this.OUTFITS.forEach(o => this.outfitParts[o.id] = []);
+    this.blinkTargets = [];
+    this.blushMeshes = [];
+    this.currentOutfit = 0;
+    this.currentPose = "idle";
+    this.placeholder = def.make(this);
+    this.pigtails = this.placeholder.userData.pigtails || [];
+    this.vrmSlots = this.OUTFITS.map(() => null);
+    this.target = this.blankState();
+    this.current = this.blankState();
+    this.action = null;
+    this.reaction = null;
+    this.spin = { start: -10, from: 0, angle: 0 };
+    this.blushLevel = { value: 0, target: 0 };
+    this.walk = { angle: 0, phase: 0, state: "walking", timer: 0, radius: 0.38, dir: 1, facing: 0, returning: false };
+    this.blink = { next: 1.5 + Math.random() * 2, t: -1 };
+    this.bubbleTimer = null;
+    this.loadedClips = {};
+    this.homeX = 0;
+    this.chor = { x: 0, z: 0, yaw: 0 };      // smoothed choreography offset
+    this.chorT = { x: 0, z: 0, yaw: 0 };     // choreography target
+    this.duoOverlay = null;
+    this.savedPose = null;
+    this.glow = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.57, 64),
+      new THREE.MeshBasicMaterial({ color: def.glow, transparent: true, opacity: 0.4, side: THREE.DoubleSide }));
+    this.glow.rotation.x = -Math.PI / 2; this.glow.position.y = 0.004;
+    floorGroup.add(this.glow);
+  }
+  applyOutfitVisibility() {
+    if (this.applyVis) this.applyVis();
+  }
+  get visible() { return this.anchor.visible; }
+
+activeVRM() { return this.vrmSlots[this.currentOutfit]?.vrm || null; }
+
+async loadVRM(url, slotIndex, sourceLabel, revoke = false) {
+  toast("Loading VRM into " + this.OUTFITS[slotIndex].label + "…");
+  try {
+    const gltf = await gltfLoader.loadAsync(url);
+    const vrm = gltf.userData.vrm;
+    if (!vrm) throw new Error("That file is not a VRM model.");
+    VRMUtils.rotateVRM0(vrm);                 // VRM 0.x faces -Z; rotate to face +Z like VRM 1.0
+    try { VRMUtils.combineSkeletons(gltf.scene); } catch (e) { /* optional optimisation */ }
+    vrm.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } });
+    if (vrm.lookAt) vrm.lookAt.autoUpdate = false;  // we drive the head ourselves
+    // replace any previous model in this slot
+    const prev = this.vrmSlots[slotIndex];
+    if (prev) { this.orient.remove(prev.vrm.scene); VRMUtils.deepDispose(prev.vrm.scene); }
+    vrm.scene.visible = false;
+    this.orient.add(vrm.scene);
+    this.vrmSlots[slotIndex] = { vrm, source: sourceLabel };
+    rememberSpringBaseline(vrm); applyBounceToVRM(vrm);
+    this.refreshModelVisibility();
+    updateOutfitUI();
+    if (slotIndex === this.currentOutfit) { this.say(pick(this.LINES.vrmLoaded)); this.hearts(); }
+    toast("Loaded " + sourceLabel + " into " + this.OUTFITS[slotIndex].label + " ✦");
+  } catch (err) {
+    console.error(err);
+    toast("Couldn't load that VRM: " + (err?.message || err));
+  } finally {
+    if (revoke) URL.revokeObjectURL(url);
+  }
+}
+
+clearVRMSlot(slotIndex) {
+  const prev = this.vrmSlots[slotIndex];
+  if (!prev) { toast("This slot is already using the built-in " + this.name + "."); return; }
+  this.orient.remove(prev.vrm.scene); VRMUtils.deepDispose(prev.vrm.scene);
+  this.vrmSlots[slotIndex] = null;
+  this.refreshModelVisibility(); updateOutfitUI();
+  toast("Back to the built-in " + this.name + " for " + this.OUTFITS[slotIndex].label);
+}
+
+// Try optional hosted outfit files (silently ignored if missing / opened via file://)
+async autodetectOutfits() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  await Promise.all(this.OUTFITS.map(async (o, i) => {
+    try {
+      const res = await fetch(o.file, { method: "HEAD" });
+      const type = res.headers.get("content-type") || "";
+      if (res.ok && !type.includes("text/html")) await this.loadVRM(o.file, i, o.file.split("/").pop());
+    } catch (e) { /* not hosted or not present */ }
+  }));
+}
+
+refreshModelVisibility() {
+  const v = this.activeVRM();
+  this.placeholder.visible = !v;
+  this.vrmSlots.forEach((s, i) => { if (s) s.vrm.scene.visible = !!v && i === this.currentOutfit; });
+  this.applyOutfitVisibility();
+}
+
+setOutfit(i, announce = true) {
+  this.currentOutfit = (i + this.OUTFITS.length) % this.OUTFITS.length;
+  this.refreshModelVisibility();
+  updateOutfitUI();
+  if (announce) {
+    this.say(pick(this.LINES.outfit[this.OUTFITS[this.currentOutfit].id]));
+    this.playAudio(this.OUTFITS[this.currentOutfit].id);
+  }
+}
+
+/* =============================================================================
+ *  Pose runtime: compute targets each frame, then damp this.current -> this.target
+ * ========================================================================== */
+blankState() {
+  const s = { bones: {}, hipsY: 0, tilt: 0, lift: 0, shift: 0, turn: 0 };
+  BONES.forEach(n => s.bones[n] = { x: 0, y: 0, z: 0 });
+  return s;
+}
+
+setPoseTargets(t) {
+  // reset
+  BONES.forEach(n => { const b = this.target.bones[n]; b.x = b.y = b.z = 0; });
+  this.target.hipsY = 0; this.target.tilt = 0; this.target.lift = 0; this.target.shift = 0; this.target.turn = 0;
+
+  const P = POSES[this.currentPose];
+  for (const n in P.bones) {
+    const [x, y, z] = P.bones[n];
+    this.target.bones[n].x = D(x); this.target.bones[n].y = D(y); this.target.bones[n].z = D(z);
+  }
+  this.target.hipsY = P.hipsY || 0;
+  if (P.root) { this.target.tilt = D(P.root.tilt); this.target.lift = P.root.lift; this.target.shift = P.root.shift || 0; this.target.turn = D(P.root.turn || 0); }
+
+  const add = (n, x = 0, y = 0, z = 0) => { const b = this.target.bones[n]; b.x += D(x); b.y += D(y); b.z += D(z); };
+
+  // ---------- procedural loops per pose ----------
+  const breath = realism.alive ? Math.sin(t * 1.7) : 0;
+  add("chest", breath * 1.2, 0, 0);
+  add("spine", breath * 0.6, 0, 0);
+  add("leftShoulder", 0, 0, breath * 0.9);
+  add("rightShoulder", 0, 0, -breath * 0.9);
+
+  if (this.currentPose === "idle") {
+    const sway = Math.sin(t * 0.8);
+    add("hips", 0, sway * 3, sway * 2.2);
+    add("spine", 0, -sway * 1.5, -sway * 1.2);
+    add("head", Math.sin(t * 0.6) * 2, Math.sin(t * 0.45) * 6, Math.sin(t * 0.5) * 4);
+    add("leftUpperArm", Math.sin(t * 1.7) * 1.5, 0, Math.sin(t * 0.8) * 1.5);
+    add("rightUpperArm", Math.sin(t * 1.7 + 1) * 1.5, 0, -Math.sin(t * 0.8) * 1.5);
+  } else if (this.currentPose === "sit") {
+    add("head", 0, Math.sin(t * 0.5) * 7, Math.sin(t * 0.7) * 3);
+    add("leftFoot", Math.sin(t * 1.3) * 6);
+    add("rightFoot", Math.sin(t * 1.3 + 1.4) * 6);
+    add("spine", 0, Math.sin(t * 0.4) * 2, 0);
+  } else if (this.currentPose === "back") {
+    add("head", 0, Math.sin(t * 0.5) * 8, 4 + Math.sin(t * 0.6) * 3);
+    add("rightFoot", Math.sin(t * 1.1) * 8);
+    add("leftLowerArm", Math.sin(t * 1.7) * 2);
+  } else if (this.currentPose === "belly") {
+    const k = t * 3.2;
+    add("leftLowerLeg", Math.sin(k) * 18);
+    add("rightLowerLeg", Math.sin(k + Math.PI) * 18);
+    add("leftFoot", Math.sin(k + 0.6) * 10);
+    add("rightFoot", Math.sin(k + Math.PI + 0.6) * 10);
+    add("head", 0, Math.sin(t * 0.6) * 8, Math.sin(t * 0.8) * 5);
+    add("leftLowerLeg", 0, Math.sin(k) * 4);
+  } else if (this.currentPose === "dance") {
+    const w = t * 5.2;
+    add("hips", 0, Math.sin(w * 0.5) * 10, Math.sin(w) * 9);
+    add("spine", 0, -Math.sin(w * 0.5) * 5, -Math.sin(w) * 4);
+    add("chest", Math.sin(w) * 3, 0, 0);
+    add("head", Math.sin(w) * 4, Math.sin(w * 0.5) * 8, -Math.sin(w) * 6);
+    add("leftUpperArm", 0, 0, Math.sin(w) * 22);
+    add("rightUpperArm", 0, 0, Math.sin(w + Math.PI) * 22);
+    add("leftLowerArm", 0, Math.sin(w + 0.8) * 18, Math.sin(w) * 10);
+    add("rightLowerArm", 0, -Math.sin(w + 0.8 + Math.PI) * 18, -Math.sin(w + Math.PI) * 10);
+    add("leftUpperLeg", -Math.max(0, Math.sin(w)) * 8, 0, 0);
+    add("rightUpperLeg", -Math.max(0, -Math.sin(w)) * 8, 0, 0);
+    add("leftLowerLeg", Math.max(0, Math.sin(w)) * 14);
+    add("rightLowerLeg", Math.max(0, -Math.sin(w)) * 14);
+    this.target.hipsY += Math.abs(Math.sin(w)) * 0.025 - 0.01;
+  } else if (this.currentPose === "walk") {
+    if (this.walk.state === "walking") {
+      const w = this.walk.phase;
+      add("leftUpperLeg", -Math.sin(w) * 24);
+      add("rightUpperLeg", Math.sin(w) * 24);
+      add("leftLowerLeg", Math.max(0, -Math.cos(w)) * 32 + 4);
+      add("rightLowerLeg", Math.max(0, Math.cos(w)) * 32 + 4);
+      add("leftUpperArm", Math.sin(w) * 18);
+      add("rightUpperArm", Math.sin(w) * 18);
+      add("hips", 0, Math.sin(w) * 5, Math.sin(w) * 2);
+      this.target.hipsY += Math.abs(Math.cos(w)) * 0.018;
+    } else {
+      add("hips", 0, Math.sin(t * 0.8) * 2, Math.sin(t * 0.8) * 2);
+      add("head", 0, 0, 6 + Math.sin(t * 0.6) * 3);
+    }
+  } else if (this.currentPose === "kneel") {
+    add("head", 0, Math.sin(t * 0.5) * 6, Math.sin(t * 0.7) * 3);
+    add("chest", 0, 0, Math.sin(t * 0.9) * 1.5);
+  }
+
+  // ---------- one-shot actions (overlay) ----------
+  if (this.action) this.applyAction(this.action, t);
+
+  // ---------- reactions (overlay) ----------
+  if (this.reaction) this.applyReaction(this.reaction, t);
+
+  // ---------- gentle look toward the viewer ----------
+  this.applyLookAt();
+
+  // ---------- duo choreography overlay ----------
+  if (this.duoOverlay) this.duoOverlay(t);
+}
+
+/* ---------- Actions ---------- */
+envelope(p, inEnd = 0.2, outStart = 0.8) {
+  if (p < inEnd) return smooth(p / inEnd);
+  if (p > outStart) return smooth(1 - (p - outStart) / (1 - outStart));
+  return 1;
+}
+
+applyAction(a, t) {
+  const dur = ACTION_DUR[a.name];
+  const p = (t - a.start) / dur;
+  if (p >= 1) { this.action = null; return; }
+  const e = this.envelope(p);
+  const add = (n, x = 0, y = 0, z = 0, k = e) => { const b = this.target.bones[n]; b.x += D(x) * k; b.y += D(y) * k; b.z += D(z) * k; };
+  const lying = this.currentPose === "back" || this.currentPose === "belly";
+  switch (a.name) {
+    case "stretch": {
+      if (!lying) {
+        // arms up overhead (from wherever they are, blend toward up)
+        this.blendArm("leftUpperArm", [0, 0, 158], e);
+        this.blendArm("rightUpperArm", [0, 0, -158], e);
+        this.blendArm("leftLowerArm", [0, 0, 8], e);
+        this.blendArm("rightLowerArm", [0, 0, -8], e);
+        add("spine", -6); add("chest", -8); add("head", -12);
+        this.target.hipsY += 0.03 * e;
+        add("leftUpperLeg", 0, 0, -3); add("rightUpperLeg", 0, 0, 3);
+      } else {
+        this.blendArm("leftUpperArm", [0, 0, 150], e);
+        this.blendArm("rightUpperArm", [0, 0, -150], e);
+        add("spine", -6);
+      }
+      break;
+    }
+    case "wave": {
+      this.blendArm("rightUpperArm", [0, 0, -32], e);
+      this.blendArm("rightLowerArm", [0, 0, -70 + Math.sin((t - a.start) * 11) * 22], e);
+      add("head", 0, 0, -8);
+      break;
+    }
+    case "kiss": {
+      // hand to lips, then blow outward
+      const toLips = p < 0.5 ? smooth(p / 0.3) : smooth(1 - (p - 0.5) / 0.3);
+      const outward = p >= 0.5 ? smooth((p - 0.5) / 0.25) * (p < 0.8 ? 1 : smooth(1 - (p - 0.8) / 0.2)) : 0;
+      this.blendArm("rightUpperArm", [-35, 0, -38], toLips);
+      this.blendArm("rightLowerArm", [-20, 95, -60], toLips);
+      this.blendArm("rightUpperArm", [-78, 0, -22], outward);
+      this.blendArm("rightLowerArm", [0, 10, -8], outward);
+      add("head", 6 * toLips, 0, -6 * toLips);
+      add("head", -4 * outward);
+      if (p > 0.52 && p < 0.6 && !a.kissed) { a.kissed = true; this.hearts(5); }
+      break;
+    }
+    case "spin": {
+      // handled in this.mover rotation; arms out a little for flair
+      if (!lying) { add("leftUpperArm", 0, 0, 25); add("rightUpperArm", 0, 0, -25); }
+      break;
+    }
+  }
+}
+blendArm(n, deg, k) {
+  const b = this.target.bones[n];
+  b.x = lerp(b.x, D(deg[0]), k); b.y = lerp(b.y, D(deg[1]), k); b.z = lerp(b.z, D(deg[2]), k);
+}
+
+startAction(name) {
+  this.action = { name, start: clock.elapsedTime };
+  if (name === "spin") this.spin.start = clock.elapsedTime, this.spin.from = this.spin.angle;
+  if (this.currentPose === "walk") this.walk.state = "pausing", this.walk.timer = ACTION_DUR[name];
+  this.say(pick(this.LINES[name]));
+  this.playAudio(name);
+}
+
+/* ---------- Reactions ---------- */
+applyReaction(r, t) {
+  const p = (t - r.start) / REACT_DUR;
+  if (p >= 1) { this.reaction = null; this.blushLevel.target = 0; return; }
+  const e = this.envelope(p, 0.15, 0.7);
+  const add = (n, x = 0, y = 0, z = 0) => { const b = this.target.bones[n]; b.x += D(x) * e; b.y += D(y) * e; b.z += D(z) * e; };
+  const tt = t - r.start;
+  switch (r.name) {
+    case "headPat":
+    case "tapHead":
+      add("head", 10 + Math.sin(tt * 9) * 2, 0, 12);
+      add("neck", 4);
+      this.blushLevel.target = 0.55;
+      break;
+    case "compliment":
+      add("head", 4, 8, 14);
+      this.blendArm("leftUpperArm", [-30, 0, -50], e * 0.8);
+      this.blendArm("leftLowerArm", [0, -95, 0], e * 0.8);
+      this.blushLevel.target = 0.8;
+      break;
+    case "flirt":
+      add("hips", 0, 0, 7);
+      add("head", -3, -6, -14);
+      add("chest", 0, -6, 0);
+      this.blushLevel.target = 0.45;
+      break;
+    case "comeHere":
+      this.blendArm("rightUpperArm", [-55, 0, -40], e);
+      this.blendArm("rightLowerArm", [0, 0, -55 + Math.sin(tt * 8) * 25], e);
+      add("head", 3, 0, 6);
+      break;
+    case "tapBody":
+      add("spine", 0, 6 * Math.sin(tt * 10), 0);
+      add("head", 0, 0, 8);
+      break;
+    case "touchHead":   // happy head pat: leans into the pat
+      add("head", 12 + Math.sin(tt * 8) * 2.5, 0, 13);
+      add("neck", 5);
+      this.blushLevel.target = 0.55;
+      break;
+    case "touchFace":   // shy cheek boop: playful head turn away and back
+      add("head", 3, -16 * Math.sin(Math.min(1, p * 1.6) * Math.PI), 10);
+      add("neck", 0, -5);
+      this.blushLevel.target = 0.9;
+      break;
+    case "touchHands":  // warm hand hold: subtle lean-in
+      add("spine", -5);
+      add("chest", -4);
+      add("head", 4, 0, 7);
+      if (r.side === "left") this.blendArm("leftLowerArm", [0, -30, 0], e * 0.5);
+      else this.blendArm("rightLowerArm", [0, 30, 0], e * 0.5);
+      this.blushLevel.target = 0.5;
+      break;
+    case "touchWaist":  // flirty hip wiggle / sway
+      add("hips", 0, Math.sin(tt * 11) * 9, Math.sin(tt * 11) * 7);
+      add("spine", 0, -Math.sin(tt * 11) * 4, -Math.sin(tt * 11) * 3);
+      add("head", 0, 0, -10);
+      this.blushLevel.target = 0.6;
+      break;
+    case "touchLegs":   // playful tickle: leg shift + giggle wiggle
+      if (r.side === "left") { add("leftUpperLeg", -10 * Math.abs(Math.sin(tt * 9))); add("leftLowerLeg", 12 * Math.abs(Math.sin(tt * 9))); }
+      else { add("rightUpperLeg", -10 * Math.abs(Math.sin(tt * 9))); add("rightLowerLeg", 12 * Math.abs(Math.sin(tt * 9))); }
+      add("hips", 0, Math.sin(tt * 14) * 3, 0);
+      add("spine", 0, Math.sin(tt * 14) * 3, 0);
+      add("head", 0, 0, 8);
+      this.blushLevel.target = 0.4;
+      break;
+  }
+}
+/* =============================================================================
+ *  Touch zones
+ * ========================================================================== */
+showTouchBadge(zone) {
+  const b = $("touchBadge");
+  b.classList.toggle("nora", this.id === "nora");
+  $("touchText").textContent = this.name + " · " + TOUCH_ZONES[zone].label;
+  b.classList.add("flash");
+  clearTimeout(touchBadgeTimer);
+  touchBadgeTimer = setTimeout(() => b.classList.remove("flash"), 1800);
+}
+touchZone(zone, side = null) {
+  if (!TOUCH_ZONES[zone]) return;
+  this.reaction = { name: zone, start: clock.elapsedTime, side };
+  this.say(pick(this.LINES[zone]));
+  // zone clip first, then legacy tap clips as fallback
+  if (this.resolveAudio(zone)) this.playAudio(zone);
+  else this.playAudio(zone === "touchHead" || zone === "touchFace" ? "tapHead" : "tapBody");
+  this.hearts(TOUCH_ZONES[zone].hearts, TOUCH_ZONES[zone].fx);
+  this.showTouchBadge(zone);
+  if (window.DUO_APP) { window.DUO_APP.lastTouch = { who: this.id, zone }; }
+}
+
+react(name, zone) {
+  this.reaction = { name: zone || name, start: clock.elapsedTime };
+  this.say(pick(this.LINES[zone || name] || this.LINES.tapBody));
+  this.playAudio(zone || name);
+  this.hearts(name === "compliment" || name === "flirt" ? 4 : 2);
+  if (name === "comeHere") this.comeCloser();
+}
+
+/* ---------- Look at viewer ---------- */
+applyLookAt() {
+  const headObj = this.getBone("head");
+  if (!headObj) return;
+  headObj.getWorldPosition(_headWorld);
+  camera.getWorldPosition(_camWorld);
+  // direction in this.orient space (handles lying tilt and walking turns)
+  this.orient.updateWorldMatrix(true, false);
+  _local.copy(_camWorld); this.orient.worldToLocal(_local);
+  const hp = _headWorld.clone(); this.orient.worldToLocal(hp);
+  const dx = _local.x - hp.x, dy = _local.y - hp.y, dz = _local.z - hp.z;
+  const yaw = Math.atan2(dx, dz);
+  const pitch = Math.atan2(dy, Math.hypot(dx, dz));
+  if (Math.abs(yaw) > 2.2) return; // viewer behind: don't twist
+  const w = this.currentPose === "dance" ? 0.25 : 0.6;
+  this.target.bones.head.y += clamp(yaw, -0.7, 0.7) * w;
+  this.target.bones.neck.y += clamp(yaw, -0.7, 0.7) * w * 0.3;
+  this.target.bones.head.x -= clamp(pitch, -0.45, 0.45) * w * 0.7;
+}
+
+/* ---------- Apply to whichever this.rig is active ---------- */
+getBone(name) {
+  const v = this.activeVRM();
+  if (v) return v.humanoid.getNormalizedBoneNode(name);
+  return this.rig[name];
+}
+dampAngle(a, b, lambda, dt) {
+  let d = b - a;
+  d = Math.atan2(Math.sin(d), Math.cos(d));
+  return a + d * (1 - Math.exp(-lambda * dt));
+}
+updatePose(t, dt) {
+  this.setPoseTargets(t);
+  const lambda = 7.5;
+  const k = 1 - Math.exp(-lambda * dt);
+  for (const n of BONES) {
+    const c = this.current.bones[n], g = this.target.bones[n];
+    c.x = this.dampAngle(c.x, g.x, lambda, dt);
+    c.y = this.dampAngle(c.y, g.y, lambda, dt);
+    c.z = this.dampAngle(c.z, g.z, lambda, dt);
+  }
+  this.current.hipsY = lerp(this.current.hipsY, this.target.hipsY, k);
+  this.current.tilt = this.dampAngle(this.current.tilt, this.target.tilt, 4.5, dt);
+  this.current.lift = lerp(this.current.lift, this.target.lift, 1 - Math.exp(-4.5 * dt));
+  this.current.shift = lerp(this.current.shift, this.target.shift, 1 - Math.exp(-4.5 * dt));
+
+  // whole-body tilt for lying poses
+  // world-Y turn first, then local-X tilt (quaternion order avoids Euler coupling)
+  _qTurn.setFromAxisAngle(_axisY, this.current.turn);
+  _qTilt.setFromAxisAngle(_axisX, this.current.tilt);
+  this.orient.quaternion.copy(_qTurn).multiply(_qTilt);
+  this.orient.position.y = this.current.lift;
+  this.current.turn = this.dampAngle(this.current.turn, this.target.turn, 4.5, dt);
+  this.orient.position.z = this.current.shift;
+
+  const apply = (getNode, flipXZ = false) => {
+    const s = flipXZ ? -1 : 1;
+    for (const n of BONES) {
+      const node = getNode(n);
+      if (!node) continue;
+      const c = this.current.bones[n];
+      node.rotation.set(s * c.x, c.y, s * c.z, "XYZ");
+    }
+    const hips = getNode("hips");
+    if (hips) {
+      if (hips.userData.restY === undefined) hips.userData.restY = hips.position.y;
+      hips.position.y = hips.userData.restY + this.current.hipsY;
+    }
+  };
+  apply((n) => this.rig[n]);
+  const v = this.activeVRM();
+  if (v) {
+    // VRM 0.x scenes are turned 180 deg around Y by rotateVRM0, which flips the
+    // apparent direction of local X and Z rotations on the normalized bones.
+    const v0 = !!(v.meta && v.meta.metaVersion === "0");
+    apply((n) => v.humanoid.getNormalizedBoneNode(n), v0);
+  }
+}
+
+/* =============================================================================
+ *  Walking around (patrol a cozy circle, pause & look at the viewer)
+ * ========================================================================== */
+updateWalk(t, dt) {
+  const active = this.currentPose === "walk";
+  if (active) {
+    this.walk.returning = false;
+    if (this.walk.state === "walking") {
+      const speed = 0.55;                       // m/s along the circle
+      this.walk.angle += this.walk.dir * speed / this.walk.radius * dt;
+      this.walk.phase += dt * 6.2;
+      const tangent = this.walk.angle + this.walk.dir * Math.PI / 2;
+      this.walk.facing = this.dampAngle(this.walk.facing, tangent, 5, dt);
+      this.walk.timer -= dt;
+      if (this.walk.timer <= 0) { this.walk.state = "pausing"; this.walk.timer = 2.2 + Math.random() * 1.8; if (Math.random() < 0.5) this.say(pick(this.LINES.walk)); }
+    } else if (this.walk.state === "pausing") {
+      // turn to face the viewer
+      const p = new THREE.Vector3(); this.mover.getWorldPosition(p);
+      const c = new THREE.Vector3(); camera.getWorldPosition(c);
+      this.anchor.updateWorldMatrix(true, false);
+      const lp = this.anchor.worldToLocal(p.clone()), lc = this.anchor.worldToLocal(c.clone());
+      const want = Math.atan2(lc.x - lp.x, lc.z - lp.z);
+      this.walk.facing = this.dampAngle(this.walk.facing, want, 4, dt);
+      this.walk.timer -= dt;
+      if (this.walk.timer <= 0) { this.walk.state = "walking"; this.walk.timer = 4 + Math.random() * 4; if (Math.random() < 0.3) this.walk.dir *= -1; }
+    }
+    this.mover.position.x = Math.cos(this.walk.angle) * this.walk.radius;
+    this.mover.position.z = Math.sin(this.walk.angle) * this.walk.radius;
+    this.mover.rotation.y = this.walk.facing + this.spinOffset(t);
+  } else {
+    // glide back to the this.anchor center
+    const k = 1 - Math.exp(-3 * dt);
+    this.mover.position.x = lerp(this.mover.position.x, 0, k);
+    this.mover.position.z = lerp(this.mover.position.z, 0, k);
+    this.walk.facing = this.dampAngle(this.walk.facing, 0, 3, dt);
+    this.mover.rotation.y = this.walk.facing + this.spinOffset(t);
+  }
+}
+spinOffset(t) {
+  if (this.spin.start < -1) return this.spin.angle;
+  const p = clamp((t - this.spin.start) / ACTION_DUR.spin, 0, 1);
+  this.spin.angle = this.spin.from + smooth(p) * Math.PI * 2;
+  if (p >= 1) { this.spin.start = -10; this.spin.angle = 0; this.spin.from = 0; }
+  return this.spin.angle;
+}
+
+async comeCloser() {
+  // Walk mode: head toward the viewer side of the circle. Otherwise a cute hop forward.
+  if (this.currentPose === "walk") {
+    const c = new THREE.Vector3(); camera.getWorldPosition(c);
+    const lc = this.anchor.worldToLocal(c.clone());
+    this.walk.angle = Math.atan2(lc.z, lc.x);
+    this.walk.state = "pausing"; this.walk.timer = 3;
+  } else {
+    this.startActionSoft("wave");
+  }
+}
+startActionSoft(name) { this.action = { name, start: clock.elapsedTime }; }
+
+/* =============================================================================
+ *  Blinking (this.placeholder eyes squash; VRM uses this.blink expression)
+ * ========================================================================== */
+updateBlink(t, dt) {
+  if (realism.alive && this.blink.t < 0 && t > this.blink.next) this.blink.t = 0;
+  let v = 0;
+  if (this.blink.t >= 0) {
+    this.blink.t += dt;
+    const d = 0.16;
+    v = this.blink.t < d ? Math.sin((this.blink.t / d) * Math.PI) : 0;
+    if (this.blink.t >= d) { this.blink.t = -1; this.blink.next = t + 3 + Math.random() * 3; }
+  }
+  if (!realism.alive) { v = 0; this.blink.t = -1; }
+  this.blinkTargets.forEach(e => e.scale.y = 1 - v * 0.92);
+  const vr = this.activeVRM();
+  if (vr?.expressionManager) { try { vr.expressionManager.setValue("blink", v); } catch (e) {} }
+  // blush
+  this.blushLevel.value = lerp(this.blushLevel.value, this.blushLevel.target, 1 - Math.exp(-4 * dt));
+  this.blushMeshes.forEach(b => b.material.opacity = this.blushLevel.value);
+  // pigtail sway
+  const sw = Math.sin(t * 1.6) * 0.05 + (this.currentPose === "dance" ? Math.sin(t * 5.2) * 0.12 : 0) + (this.currentPose === "walk" && this.walk.state === "walking" ? Math.sin(this.walk.phase) * 0.08 : 0);
+  this.pigtails.forEach(p => { p.g.rotation.z = p.s * sw; p.g.rotation.x = Math.sin(t * 1.2 + p.s) * 0.04; });
+}
+
+/* =============================================================================
+ *  Speech bubble
+ * ========================================================================== */
+say(text, ms = 4200) {
+  const el = this.bubble;
+  el.textContent = "";
+  const tag = document.createElement("span"); tag.className = "tag"; tag.textContent = this.name;
+  el.appendChild(tag); el.appendChild(document.createTextNode(text));
+  el.classList.add("show");
+  clearTimeout(this.bubbleTimer);
+  this.bubbleTimer = setTimeout(() => el.classList.remove("show"), ms);
+}
+updateBubble() {
+  const headObj = this.getBone("head") || this.placeholder;
+  headObj.getWorldPosition(_bubblePos);
+  _bubblePos.y += 0.34 * this.placement.scale;
+  _bubblePos.project(camera);
+  const x = (_bubblePos.x * 0.5 + 0.5) * window.innerWidth;
+  const y = (-_bubblePos.y * 0.5 + 0.5) * window.innerHeight;
+  const el = this.bubble;
+  const half = el.offsetWidth / 2 + 8;
+  el.style.left = clamp(x + 40, half, window.innerWidth - half) + "px";
+  el.style.top = clamp(y, 90, window.innerHeight - 20) + "px";
+  el.style.visibility = _bubblePos.z > 1 ? "hidden" : "visible";
+}
+
+hearts(n = 3, glyphs = ["♥", "💗", "💕", "♡"]) {
+  const headObj = this.getBone("head") || this.placeholder;
+  headObj.getWorldPosition(_bubblePos);
+  _bubblePos.project(camera);
+  const x = (_bubblePos.x * 0.5 + 0.5) * window.innerWidth;
+  const y = (-_bubblePos.y * 0.5 + 0.5) * window.innerHeight;
+  for (let i = 0; i < n; i++) {
+    const h = document.createElement("div");
+    h.className = "heart";
+    h.textContent = pick(glyphs);
+    h.style.left = (x + (Math.random() - 0.5) * 90) + "px";
+    h.style.top = (y + (Math.random() - 0.5) * 30) + "px";
+    h.style.animationDelay = (i * 0.12) + "s";
+    $("hearts").appendChild(h);
+    setTimeout(() => h.remove(), 2200 + i * 120);
+  }
+}
+
+/* =============================================================================
+ *  Audio
+ * ========================================================================== */
+resolveAudio(key) {
+  if (this.loadedClips[key]) return this.loadedClips[key];
+  const v = this.CUSTOM_AUDIO[key];
+  if (!v) return null;
+  return Array.isArray(v) ? (v.length ? pick(v) : null) : v;
+}
+playAudio(key) {
+  if (!voiceOn) return;
+  const src = this.resolveAudio(key);
+  if (!src) return;
+  try {
+    if (currentAudio) { currentAudio.pause(); }
+    const a = new Audio(src);
+    a.volume = AUDIO_VOLUME;
+    currentAudio = a;
+    a.play().catch(() => {});
+  } catch (e) { console.warn(e); }
+}
+
+/* =============================================================================
+ *  Pose switching
+ * ========================================================================== */
+setPose(name, announce = true) {
+  if (!POSES[name]) return;
+  this.currentPose = name;
+  if (name === "walk") { this.walk.state = "walking"; this.walk.timer = 5; }
+  if (announce) { this.say(pick(this.LINES[name])); this.playAudio(name); }
+}
+
+
+visibleChain(o) { while (o) { if (!o.visible) return false; o = o.parent; } return true; }
+
+activeRoot() { const v = this.activeVRM(); return v ? v.scene : this.placeholder; }
+
+// First visible raycast hit on the active model for the current raycaster ray
+raycastSelf() {
+  const hits = raycaster.intersectObject(this.activeRoot(), true);
+  return hits.find(h => this.visibleChain(h.object)) || null;
+}
+
+boneWorld(name, out) {
+  const b = this.getBone(name);
+  if (!b) return null;
+  b.getWorldPosition(out);
+  return out;
+}
+distToSegment(p, a, b) {
+  const ab = _c.copy(b).sub(a);
+  const t = clamp(p.clone().sub(a).dot(ab) / Math.max(ab.lengthSq(), 1e-9), 0, 1);
+  return p.distanceTo(a.clone().addScaledVector(ab, t));
+}
+segDist(p, n1, n2) {
+  const b1 = this.getBone(n1), b2 = this.getBone(n2);
+  if (!b1) return Infinity;
+  b1.getWorldPosition(_a);
+  if (!b2) return p.distanceTo(_a);
+  b2.getWorldPosition(_b2);
+  return this.distToSegment(p, _a, _b2);
+}
+boneDist(p, n) {
+  const b = this.getBone(n);
+  if (!b) return Infinity;
+  return p.distanceTo(b.getWorldPosition(_a));
+}
+
+/*
+ * Map a world-space hit point to one of 5 touch zones using distances to
+ * humanoid bones (works for the built-in this.rig and VRM normalized bones alike).
+ * Returns { zone, side }.
+ */
+classifyTouch(hit) {
+  const p = hit.point;
+  const sc = this.placement.scale || 1;
+  const head = this.getBone("head");
+
+  // distances per zone (segments along limbs)
+  const dHead = Math.min(this.boneDist(p, "head"), this.boneDist(p, "neck") + 0.03 * sc);
+  const armL = Math.min(this.segDist(p, "leftUpperArm", "leftLowerArm"), this.segDist(p, "leftLowerArm", "leftHand"), this.segDist(p, "leftHand", "leftHand") , this.boneDist(p, "leftHand"));
+  const armR = Math.min(this.segDist(p, "rightUpperArm", "rightLowerArm"), this.segDist(p, "rightLowerArm", "rightHand"), this.boneDist(p, "rightHand"));
+  // extend hands a bit past the wrist
+  const dArms = Math.min(armL, armR);
+  const dWaist = Math.min(this.segDist(p, "hips", "spine"), this.segDist(p, "spine", "chest"), this.segDist(p, "chest", "neck") + 0.02 * sc, this.boneDist(p, "hips"));
+  const legL = Math.min(this.segDist(p, "leftUpperLeg", "leftLowerLeg"), this.segDist(p, "leftLowerLeg", "leftFoot"), this.segDist(p, "leftFoot", "leftFoot"), this.boneDist(p, "leftFoot"));
+  const legR = Math.min(this.segDist(p, "rightUpperLeg", "rightLowerLeg"), this.segDist(p, "rightLowerLeg", "rightFoot"), this.boneDist(p, "rightFoot"));
+  const dLegs = Math.min(legL, legR);
+
+  // Head region: anything on the head itself (incl. hair / pigtails), decided in head-local space.
+  let zone = null, side = null;
+  if (head) {
+    head.updateWorldMatrix(true, false);
+    const lp = head.worldToLocal(p.clone()); // head-local meters (model scale applied by parents)
+    const ws = head.getWorldScale(_c).y || 1;
+    lp.divideScalar(ws);
+    // head local: origin at head base, face toward +Z, crown around y 0.2
+    const inHeadBox = lp.y > -0.03 && lp.y < 0.44 && Math.abs(lp.x) < 0.2 && lp.z > -0.22 && lp.z < 0.2;
+    const pigtail = Math.abs(lp.x) >= 0.12 && lp.y < 0.25 && lp.y > -0.55 && dHead < 0.42; // hanging twin tails beside the shoulders
+    if (inHeadBox || (pigtail && dHead <= dArms + 0.02 && dHead <= dWaist + 0.02)) {
+      // face / cheek: front of the face, below the hairline
+      // which side of the head is the face? compare against the camera direction in head-local space
+      // (VRM 0.x normalized head bones have their local +Z pointing backward)
+      camera.getWorldPosition(_faceCam);
+      const camLocalZ = head.worldToLocal(_faceCam).z;
+      const front = camLocalZ >= 0 ? lp.z : -lp.z;
+      const isFace = front > 0.055 && lp.y < 0.17 && lp.y > -0.04 && Math.abs(lp.x) < 0.125;
+      return { zone: isFace ? "touchFace" : "touchHead", side: lp.x >= 0 ? "left" : "right" };
+    }
+  }
+
+  const cands = [
+    ["touchHead", dHead * 0.9],
+    ["arms", dArms],
+    ["touchWaist", dWaist],
+    ["legs", dLegs],
+  ];
+  cands.sort((x, y) => x[1] - y[1]);
+  zone = cands[0][0];
+  if (zone === "arms") { zone = "touchHands"; side = armL <= armR ? "left" : "right"; }
+  else if (zone === "legs") { zone = "touchLegs"; side = legL <= legR ? "left" : "right"; }
+  else if (zone === "touchHead") {
+    // near the head but outside the head box (e.g. long hair behind shoulders)
+    zone = "touchHead";
+  }
+  return { zone, side };
+}
+
+hitNora(clientX, clientY) {
+  ndc.set((clientX / window.innerWidth) * 2 - 1, -(clientY / window.innerHeight) * 2 + 1);
+  raycaster.setFromCamera(ndc, camera);
+  const hit = this.raycastSelf();
+  if (!hit) return null;
+  return this.classifyTouch(hit);
+}
+
+// WebXR: raycast from a controller / hand / screen-tap target ray
+hitNoraFromXRSelect(e) {
+  try {
+    const frame = e.frame;
+    const src = e.inputSource;
+    if (!frame || !src) return null;
+    const pose = frame.getPose(src.targetRaySpace, renderer.xr.getReferenceSpace());
+    if (!pose) return null;
+    _xrM.fromArray(pose.transform.matrix);
+    const origin = new THREE.Vector3().setFromMatrixPosition(_xrM);
+    const dir = new THREE.Vector3(0, 0, -1).transformDirection(_xrM).normalize();
+    raycaster.set(origin, dir);
+    raycaster.camera = camera;
+    const hit = this.raycastSelf();
+    return hit ? this.classifyTouch(hit) : null;
+  } catch (err) { console.warn("XR touch ray failed", err); return null; }
+}
+
+}
+
+/* =============================================================================
+ *  The two girls
+ * ========================================================================== */
+const ani = new Girl({ id: "ani", name: "Ani", outfits: ANI_OUTFITS, lines: ANI_LINES, audio: ANI_AUDIO, bubbleId: "bubbleAni", make: makeAniModel, glow: 0xff4f9a });
+const nora = new Girl({ id: "nora", name: "Nora", outfits: NORA_OUTFITS, lines: NORA_LINES, audio: NORA_AUDIO, bubbleId: "bubbleNora", make: makeNoraModel, glow: 0xd9b978 });
+const GIRLS = { ani, nora };
+const DUO_GAP = 0.52;
+
+let roomMode = "duo";     // duo | ani | nora
+let editing = "ani";      // which girl the panel controls
+const E = () => GIRLS[editing];
+const other = (g) => (g === ani ? nora : ani);
+const visibleGirls = () => [ani, nora].filter(g => g.anchor.visible);
+
+/* =============================================================================
+ *  Duo choreography helpers
+ * ========================================================================== */
+const duo = { name: null, start: 0, end: 0, events: [], fired: new Set(), hold: false };
+const DUO_LABEL = { syncDance: "Sync Dance", slowTease: "Slow Tease Dance", hug: "Sweet Hug", sweetKiss: "Sweet Kiss", photoshoot: "Photoshoot", whisper: "Whisper & Banter", doubleKiss: "Double Kiss" };
+const DUO_AUDIO = { syncDance: "duoSyncDance", slowTease: "duoSlowTease", hug: "duoHug", sweetKiss: "duoSweetKiss", photoshoot: "duoPhotoshoot", whisper: "duoWhisper", doubleKiss: "duoDoubleKiss" };
+
+function setChor(g, x, z, yawDeg) { g.chorT.x = x; g.chorT.z = z; g.chorT.yaw = D(yawDeg); }
+function clearChor(g) { g.chorT.x = 0; g.chorT.z = 0; g.chorT.yaw = 0; }
+
+// world position between the two girls (for hearts in the middle)
+const _mid = new THREE.Vector3(), _tmpA = new THREE.Vector3(), _tmpB = new THREE.Vector3();
+function heartsBetween(n = 6, glyphs = ["♥", "💗", "💕", "💖"], gold = false, yLift = 1.25) {
+  ani.anchor.getWorldPosition(_tmpA); nora.anchor.getWorldPosition(_tmpB);
+  _mid.copy(_tmpA).add(_tmpB).multiplyScalar(0.5);
+  _mid.y = Math.min(_tmpA.y, _tmpB.y) + yLift * placement.scale;
+  _mid.project(camera);
+  const x = (_mid.x * 0.5 + 0.5) * window.innerWidth;
+  const y = (-_mid.y * 0.5 + 0.5) * window.innerHeight;
+  for (let i = 0; i < n; i++) {
+    const h = document.createElement("div");
+    h.className = "heart" + ((gold || i % 2) ? " gold" : "");
+    h.textContent = pick(glyphs);
+    h.style.left = (x + (Math.random() - 0.5) * 110) + "px";
+    h.style.top = (y + (Math.random() - 0.5) * 40) + "px";
+    h.style.animationDelay = (i * 0.14) + "s";
+    $("hearts").appendChild(h);
+    setTimeout(() => h.remove(), 2300 + i * 140);
+  }
+}
+
+function setDuoButtons() {
+  document.querySelectorAll("#duoGrid .b").forEach(b => b.classList.toggle("on", b.dataset.duo === duo.name));
+}
+
+// bone helper for overlays: add degrees to a target bone
+function ovAdd(g, n, x = 0, y = 0, z = 0, k = 1) { const b = g.target.bones[n]; b.x += D(x) * k; b.y += D(y) * k; b.z += D(z) * k; }
+function ovBlend(g, n, deg, k) { const b = g.target.bones[n]; b.x = lerp(b.x, D(deg[0]), k); b.y = lerp(b.y, D(deg[1]), k); b.z = lerp(b.z, D(deg[2]), k); }
+
+function standUpForDuo(g) {
+  if (g.savedPose === null) g.savedPose = g.currentPose;
+  g.action = null;
+  if (g.currentPose !== "idle" && g.currentPose !== "dance") g.setPose("idle", false);
+}
+
+function endDuo(restore = true) {
+  if (!duo.name) { for (const g of [ani, nora]) { clearChor(g); g.duoOverlay = null; } return; }
+  duo.name = null; duo.hold = false;
+  for (const g of [ani, nora]) {
+    clearChor(g);
+    g.duoOverlay = null;
+    g.blushLevel.target = 0;
+    if (restore && g.savedPose !== null) { g.setPose(g.savedPose, false); }
+    g.savedPose = null;
+  }
+  setDuoButtons();
+  refreshPanelUI();
+}
+
+function startDuo(name) {
+  if (roomMode !== "duo") { toast("Switch to Duo (Both) to use the Together moments."); return; }
+  if (name === "stop") { endDuo(true); toast("Back to hanging out together ✦"); return; }
+  if (!DUO_LABEL[name]) return;
+  if (duo.name) endDuo(false);
+  for (const g of [ani, nora]) { standUpForDuo(g); g.reaction = null; }
+  duo.name = name; duo.start = clock.elapsedTime; duo.events = []; duo.fired = new Set(); duo.hold = false;
+  const A = ani, N = nora;
+  const ev = (at, fn) => duo.events.push({ at, fn });
+  switch (name) {
+    case "syncDance": {
+      A.setPose("dance", false); N.setPose("dance", false);
+      duo.hold = true;
+      A.say("Dance with me, Nora!"); N.say("Try to keep up, pigtails!", 3800);
+      ev(1.0, () => playAudioGirl(A, "duoSyncDance"));
+      break;
+    }
+    case "slowTease": {
+      A.setPose("idle", false); N.setPose("idle", false);
+      duo.hold = true;
+      A.say("Slow song, please~", 3600);
+      ev(1.6, () => N.say("Ooh, I like this one.", 3400));
+      ev(0.5, () => playAudioGirl(A, "duoSlowTease"));
+      break;
+    }
+    case "hug": {
+      A.setPose("idle", false); N.setPose("idle", false);
+      duo.end = duo.start + 8.5;
+      ev(1.2, () => { A.say("Come here, you~", 3600); heartsBetween(5); });
+      ev(2.6, () => N.say("Aww, group hug! Well, duo hug.", 3600));
+      ev(4.5, () => heartsBetween(6, ["♥", "💗", "💕", "✨"]));
+      ev(0.4, () => playAudioGirl(A, "duoHug"));
+      break;
+    }
+    case "sweetKiss": {
+      A.setPose("idle", false); N.setPose("idle", false);
+      duo.end = duo.start + 11.5;
+      ev(0.8, () => N.say("Come closer, Ani...", 3200));
+      ev(2.4, () => { A.blushLevel.target = 0.8; N.blushLevel.target = 0.7; });
+      ev(3.2, () => heartsBetween(7, ["♥", "💗", "💕", "💖", "✨"], false, 1.45));
+      ev(4.8, () => heartsBetween(6, ["♥", "💗", "💕", "♡"], true, 1.45));
+      ev(6.4, () => heartsBetween(5, ["💗", "✨", "💕"], false, 1.45));
+      ev(7.6, () => A.say("Un bébé phoque m'a poussée!", 3600));
+      ev(9.0, () => N.say("Hehe, you're blushing so much, Ani~", 3400));
+      ev(10.2, () => A.say("Noraaa! ...okay, that was really sweet.", 3200));
+      ev(0.3, () => playAudioGirl(N, "duoSweetKiss"));
+      break;
+    }
+    case "photoshoot": {
+      A.setPose("idle", false); N.setPose("idle", false);
+      duo.end = duo.start + 9.5;
+      ev(0.6, () => A.say("Okay, camera ready~", 3200));
+      ev(2.2, () => N.say("Back to back, on three!", 3200));
+      ev(3.4, () => { heartsBetween(4, ["✨", "📸", "✦", "💫"], true, 1.5); toast("📸 Click! Gorgeous, both of you ✦"); });
+      ev(6.0, () => { heartsBetween(4, ["✨", "💖", "✦"], false, 1.5); });
+      ev(6.4, () => A.say("Nailed it!", 3000));
+      ev(7.4, () => N.say("Ten out of ten, obviously.", 3000));
+      ev(0.3, () => playAudioGirl(A, "duoPhotoshoot"));
+      break;
+    }
+    case "whisper": {
+      A.setPose("idle", false); N.setPose("idle", false);
+      duo.end = duo.start + 11;
+      ev(1.4, () => N.say("*whispers* Psst... is he watching us?", 3400));
+      ev(3.6, () => A.say("*giggles* Obviously! He can't take his eyes off us~", 3600));
+      ev(6.0, () => N.say("*whispers* Should we make him blush?", 3400));
+      ev(8.2, () => A.say("Hehe, too late, look at him! Un bébé phoque m'a poussée!", 3800));
+      ev(4.6, () => heartsBetween(3, ["♡", "✨", "🤭"], true, 1.5));
+      ev(0.3, () => playAudioGirl(N, "duoWhisper"));
+      break;
+    }
+    case "doubleKiss": {
+      A.setPose("idle", false); N.setPose("idle", false);
+      duo.end = duo.start + 6.5;
+      ev(0.6, () => { A.startActionSoft("kiss"); N.startActionSoft("kiss"); });
+      ev(2.2, () => { A.say("Mwah! For you~", 3400); heartsBetween(8, ["♥", "💗", "💖", "💕"], false, 1.5); });
+      ev(2.6, () => { N.say("Mwah! From both of us!", 3400); heartsBetween(8, ["✨", "💛", "💫", "♡"], true, 1.5); });
+      ev(0.3, () => playAudioGirl(A, "duoDoubleKiss"));
+      break;
+    }
+  }
+  setDuoButtons();
+  toast(DUO_LABEL[name] + " ✦");
+}
+
+function playAudioGirl(g, key) { g.playAudio(key); }
+
+// progress helpers
+function duoT() { return clock.elapsedTime - duo.start; }
+// smooth 0..1 ramp between a and b seconds
+function ramp(t, a, b) { return smooth((t - a) / Math.max(1e-6, b - a)); }
+
+/* ---------- per-frame choreography (positions, turns, bone overlays) ---------- */
+function updateDuo(t, dt) {
+  if (duo.name && roomMode !== "duo") endDuo(true);
+  const name = duo.name;
+  const tt = duoT();
+  // timed events
+  if (name) {
+    for (const e of duo.events) {
+      if (tt >= e.at && !duo.fired.has(e)) { duo.fired.add(e); try { e.fn(); } catch (err) { console.warn(err); } }
+    }
+    if (!duo.hold && tt >= (duo.end - duo.start)) { endDuo(true); }
+  }
+
+  // exit ramp: when ending, targets already cleared
+  const A = ani, N = nora;
+  A.duoOverlay = null; N.duoOverlay = null;
+
+  if (duo.name) {
+    switch (duo.name) {
+      case "syncDance": {
+        // side by side, slight inward angle, occasional glance at each other
+        setChor(A, 0.04, 0, 8); setChor(N, -0.04, 0, -8);
+        const glance = Math.max(0, Math.sin(t * 0.9)) ** 6;          // brief glances
+        const glanceN = Math.max(0, Math.sin(t * 0.9 + 2.2)) ** 6;
+        A.duoOverlay = () => { ovAdd(A, "head", 0, 28 * glance, 0); };
+        N.duoOverlay = () => { ovAdd(N, "head", 0, -28 * glanceN, 0); };
+        break;
+      }
+      case "slowTease": {
+        // close, angled slightly away from each other so shoulders face viewer-ish, slow sway
+        const k = ramp(tt, 0, 1.6);
+        setChor(A, 0.2 * k, 0.02 * k, -22 * k); setChor(N, -0.2 * k, -0.02 * k, 22 * k);
+        A.duoOverlay = () => slowTeasePose(A, t, 0, k, +1);
+        N.duoOverlay = () => slowTeasePose(N, t, Math.PI, k, -1);
+        break;
+      }
+      case "hug": {
+        const k = ramp(tt, 0.3, 1.8);
+        setChor(A, 0.31 * k, 0, 76 * k); setChor(N, -0.31 * k, 0, -76 * k);
+        A.duoOverlay = () => hugPose(A, k, +1);
+        N.duoOverlay = () => hugPose(N, k, -1);
+        A.blushLevel.target = 0.55 * k; N.blushLevel.target = 0.5 * k;
+        break;
+      }
+      case "sweetKiss": {
+        const k = ramp(tt, 0.2, 1.8);                      // step close & face each other
+        const kiss = ramp(tt, 2.2, 3.2) * (1 - ramp(tt, 6.6, 7.5)); // lingering kiss window
+        setChor(A, 0.36 * k, 0, 90 * k); setChor(N, -0.36 * k, 0, -90 * k);
+        A.duoOverlay = () => kissPose(A, k, kiss, +1);
+        N.duoOverlay = () => kissPose(N, k, kiss, -1);
+        break;
+      }
+      case "photoshoot": {
+        // back to back glamour: each turns outward so their backs meet
+        const k = ramp(tt, 0.4, 1.8);
+        const side = ramp(tt, 5.2, 6.2);   // later: side-by-side pose toward camera
+        setChor(A, 0.2 * k - 0.14 * side, -0.05 * k, 180 * k * (1 - side));
+        setChor(N, -0.2 * k + 0.14 * side, 0.05 * k, -180 * k * (1 - side));
+        A.duoOverlay = () => photoPose(A, k, side, +1);
+        N.duoOverlay = () => photoPose(N, k, side, -1);
+        break;
+      }
+      case "whisper": {
+        const k = ramp(tt, 0.2, 1.4);
+        setChor(A, 0.2 * k, 0, 55 * k); setChor(N, -0.2 * k, 0, -55 * k);
+        A.duoOverlay = () => whisperPose(A, t, k, +1);
+        N.duoOverlay = () => whisperPose(N, t, k, -1);
+        break;
+      }
+      case "doubleKiss": {
+        setChor(A, 0.02, 0.05, 0); setChor(N, -0.02, 0.05, 0);
+        break;
+      }
+    }
+  }
+
+  // smooth choreography offsets and apply to anchors
+  const kk = 1 - Math.exp(-3.2 * dt);
+  for (const g of [ani, nora]) {
+    g.chor.x = lerp(g.chor.x, g.chorT.x, kk);
+    g.chor.z = lerp(g.chor.z, g.chorT.z, kk);
+    g.chor.yaw = dampAngleShared(g.chor.yaw, g.chorT.yaw, 3.2, dt);
+    g.anchor.position.set(g.homeX + g.chor.x, 0, g.chor.z);
+    g.anchor.rotation.y = g.chor.yaw;
+  }
+}
+function dampAngleShared(a, b, lambda, dt) { let d = b - a; d = Math.atan2(Math.sin(d), Math.cos(d)); return a + d * (1 - Math.exp(-lambda * dt)); }
+
+/* ---------- duo pose overlays (degrees) ---------- */
+// side: +1 for Ani (partner on her +X / left side), -1 for Nora
+function hugPose(g, k, side) {
+  // arms reach forward (toward the partner once turned inward) at chest height, slight lean in, head tilt
+  ovBlend(g, "leftUpperArm", [-40, -30, -58], 0.9 * k);
+  ovBlend(g, "rightUpperArm", [-40, 30, 58], 0.9 * k);
+  ovBlend(g, "leftLowerArm", [0, -60, 0], 0.9 * k);
+  ovBlend(g, "rightLowerArm", [0, 60, 0], 0.9 * k);
+  ovAdd(g, "spine", -7 * k); ovAdd(g, "chest", -4 * k);
+  ovAdd(g, "head", 6 * k, 0, side * 9 * k);
+}
+function kissPose(g, k, kiss, side) {
+  // lean toward partner; Ani (taller) bends down, Nora tips her face up; heads tilt gently to opposite sides;
+  // hands rest softly together in front
+  const tall = g.id === "ani";
+  ovAdd(g, "spine", (tall ? 18 : 4) * kiss + 2 * k);
+  ovAdd(g, "chest", (tall ? 12 : 2) * kiss);
+  ovAdd(g, "neck", (tall ? 10 : -12) * kiss);
+  ovAdd(g, "head", (tall ? 12 : -16) * kiss, 0, side * 14 * kiss + side * 3 * k);
+  if (tall) g.target.hipsY -= 0.03 * kiss;
+  ovBlend(g, "leftUpperArm", [-20, -20, -66], 0.6 * k);
+  ovBlend(g, "rightUpperArm", [-20, 20, 66], 0.6 * k);
+  ovBlend(g, "leftLowerArm", [0, -45, 0], 0.6 * k);
+  ovBlend(g, "rightLowerArm", [0, 45, 0], 0.6 * k);
+  g.blushLevel.target = Math.max(g.blushLevel.target, 0.75 * Math.max(k * 0.6, kiss));
+}
+function slowTeasePose(g, t, phase, k, side) {
+  const w = t * 1.6 + phase;               // slow rhythm
+  ovAdd(g, "hips", 0, Math.sin(w) * 6 * k, Math.sin(w) * 11 * k);
+  ovAdd(g, "spine", 0, -Math.sin(w) * 3 * k, -Math.sin(w) * 5 * k);
+  ovAdd(g, "chest", Math.sin(w * 0.5) * 2 * k, 0, 0);
+  g.target.hipsY += (Math.cos(w * 2) * 0.008 - 0.004) * k;
+  // one hand on hip / hair, other relaxed; playful
+  if (side > 0) { ovBlend(g, "leftUpperArm", [-8, 0, -50], 0.7 * k); ovBlend(g, "leftLowerArm", [0, -75, -20], 0.7 * k); ovBlend(g, "rightUpperArm", [-20, 0, 40], 0.5 * k); }
+  else { ovBlend(g, "rightUpperArm", [-8, 0, 50], 0.7 * k); ovBlend(g, "rightLowerArm", [0, 75, 20], 0.7 * k); ovBlend(g, "leftUpperArm", [-20, 0, -40], 0.5 * k); }
+  // playful glance over the shoulder toward the viewer: body is turned ~away? turn heads back toward camera
+  const glance = 0.55 + 0.45 * Math.sin(t * 0.7 + phase);
+  // head yaw toward viewer: compute from camera in anchor space
+  const yaw = headYawToCamera(g);
+  ovAdd(g, "head", 2 * k, THREE.MathUtils.radToDeg(clamp(yaw, -1.25, 1.25)) * glance * k, side * 8 * k);
+  ovAdd(g, "neck", 0, THREE.MathUtils.radToDeg(clamp(yaw, -1.25, 1.25)) * 0.3 * glance * k, 0);
+}
+const _hv = new THREE.Vector3(), _cv = new THREE.Vector3();
+function headYawToCamera(g) {
+  const head = g.getBone("head");
+  if (!head) return 0;
+  head.getWorldPosition(_hv);
+  camera.getWorldPosition(_cv);
+  g.orient.updateWorldMatrix(true, false);
+  const lp = g.orient.worldToLocal(_cv.clone());
+  const hp = g.orient.worldToLocal(_hv.clone());
+  return Math.atan2(lp.x - hp.x, lp.z - hp.z);
+}
+function photoPose(g, k, side2, side) {
+  // glamour: hand on hip, other hand near cheek/hair, head tilt, weight on one leg
+  const kk = k;
+  if (side > 0) {
+    ovBlend(g, "leftUpperArm", [-5, 0, -42], 0.85 * kk); ovBlend(g, "leftLowerArm", [0, -95, -35], 0.85 * kk);
+    ovBlend(g, "rightUpperArm", [-30, 0, 30], 0.8 * kk); ovBlend(g, "rightLowerArm", [-20, 90, 40], 0.8 * kk);
+  } else {
+    ovBlend(g, "rightUpperArm", [-5, 0, 42], 0.85 * kk); ovBlend(g, "rightLowerArm", [0, 95, 35], 0.85 * kk);
+    ovBlend(g, "leftUpperArm", [-30, 0, -30], 0.8 * kk); ovBlend(g, "leftLowerArm", [-20, -90, -40], 0.8 * kk);
+  }
+  ovAdd(g, "hips", 0, side * 10 * kk, side * 5 * kk);
+  ovAdd(g, "head", -3 * kk, side * 8 * side2 * kk, -side * 12 * kk);
+  ovAdd(g, "leftUpperLeg", 0, 0, -4 * kk); ovAdd(g, "rightUpperLeg", 0, 0, 4 * kk);
+}
+function whisperPose(g, t, k, side) {
+  // lean toward each other, hand cupped near mouth, giggling shoulder bounce
+  const gig = Math.sin(t * 9) * 1.5 * k;
+  ovAdd(g, "spine", -4 * k + gig * 0.4, side * 6 * k, 0);
+  ovAdd(g, "head", 6 * k, side * 10 * k, side * 10 * k + gig);
+  if (side > 0) { ovBlend(g, "leftUpperArm", [-45, 0, -30], 0.8 * k); ovBlend(g, "leftLowerArm", [-30, -100, -50], 0.8 * k); }
+  else { ovBlend(g, "rightUpperArm", [-45, 0, 30], 0.8 * k); ovBlend(g, "rightLowerArm", [-30, 100, 50], 0.8 * k); }
+}
+
+/* =============================================================================
+ *  Room mode
+ * ========================================================================== */
+function setRoomMode(mode, announce = true) {
+  if (!["duo", "ani", "nora"].includes(mode)) return;
+  if (duo.name) endDuo(true);
+  roomMode = mode;
+  ani.anchor.visible = mode !== "nora";
+  nora.anchor.visible = mode !== "ani";
+  ani.glow.visible = ani.anchor.visible && gridOn && !renderer.xr.isPresenting;
+  nora.glow.visible = nora.anchor.visible && gridOn && !renderer.xr.isPresenting;
+  ani.homeX = mode === "duo" ? -DUO_GAP : 0;
+  nora.homeX = mode === "duo" ? DUO_GAP : 0;
+  for (const g of [ani, nora]) { clearChor(g); if (!g.anchor.visible) { g.bubble.classList.remove("show"); } }
+  if (mode === "ani") editing = "ani";
+  if (mode === "nora") editing = "nora";
+  $("togetherSec").classList.toggle("soloHide", mode !== "duo");
+  document.querySelectorAll("#modeGrid .b").forEach(b => b.classList.toggle("on", b.dataset.mode === mode));
+  refreshPanelUI();
+  if (announce) {
+    if (mode === "duo") { ani.say("Nora's here too! Let's have some fun together~", 4200); setTimeout(() => nora.say("Hey! Ready when you are.", 3800), 900); }
+    else if (mode === "ani") ani.say(pick(ANI_LINES.greet), 4000);
+    else nora.say(pick(NORA_LINES.greet), 4000);
+  }
+}
+
+function setEditing(id) {
+  if (!GIRLS[id]) return;
+  editing = id;
+  refreshPanelUI();
+}
+
+/* =============================================================================
+ *  Touch handling (which girl + which zone)
+ * ========================================================================== */
+function handleTouch(g, zone, side) {
+  if (duo.name) endDuo(true);
+  g.touchZone(zone, side);
+  if (roomMode === "duo") {
+    const o = other(g);
+    if (Math.random() < 0.4) {
+      const line = pick(CROSS[o.id][zone] || CROSS[o.id].touchHead);
+      setTimeout(() => {
+        if (roomMode !== "duo" || duo.name) return;
+        o.say(line, 3600);
+        o.reaction = { name: "flirt", start: clock.elapsedTime };
+        o.hearts(2, o.id === "ani" ? ["💗", "♥"] : ["✨", "💛"]);
+      }, 1300);
+    }
+  }
+}
+
+// raycast both visible girls from the current raycaster ray; returns { girl, hit }
+function raycastBoth() {
+  let best = null;
+  for (const g of visibleGirls()) {
+    const hit = g.raycastSelf();
+    if (hit && (!best || hit.distance < best.hit.distance)) best = { girl: g, hit };
+  }
+  return best;
+}
+function hitBothAt(clientX, clientY) {
+  ndc.set((clientX / window.innerWidth) * 2 - 1, -(clientY / window.innerHeight) * 2 + 1);
+  raycaster.setFromCamera(ndc, camera);
+  const b = raycastBoth();
+  if (!b) return null;
+  return { girl: b.girl, ...b.girl.classifyTouch(b.hit) };
+}
+const _xrM2 = new THREE.Matrix4();
+function hitBothFromXRSelect(e) {
+  try {
+    const frame = e.frame, src = e.inputSource;
+    if (!frame || !src) return null;
+    const pose = frame.getPose(src.targetRaySpace, renderer.xr.getReferenceSpace());
+    if (!pose) return null;
+    _xrM2.fromArray(pose.transform.matrix);
+    const origin = new THREE.Vector3().setFromMatrixPosition(_xrM2);
+    const dir = new THREE.Vector3(0, 0, -1).transformDirection(_xrM2).normalize();
+    raycaster.set(origin, dir);
+    raycaster.camera = camera;
+    const b = raycastBoth();
+    if (!b) return null;
+    return { girl: b.girl, ...b.girl.classifyTouch(b.hit) };
+  } catch (err) { console.warn("XR touch ray failed", err); return null; }
+}
+
+/* =============================================================================
+ *  UI wiring
+ * ========================================================================== */
+const outfitGrid = $("outfitGrid");
+function rebuildOutfitGrid() {
+  outfitGrid.innerHTML = "";
+  E().OUTFITS.forEach((o, i) => {
+    const b = document.createElement("button");
+    b.className = "b"; b.dataset.outfit = i; b.textContent = o.label;
+    b.addEventListener("click", () => { E().setOutfit(i); refreshPanelUI(); });
+    outfitGrid.appendChild(b);
+  });
+}
+function updateOutfitUI() {
+  const g = E();
+  outfitGrid.querySelectorAll(".b").forEach(b => b.classList.toggle("on", +b.dataset.outfit === g.currentOutfit));
+  const s = g.vrmSlots[g.currentOutfit];
+  $("slotState").textContent = g.name + " · " + g.OUTFITS[g.currentOutfit].label + ": " + (s ? "model " + s.source : "built-in placeholder " + g.name);
+}
+function refreshPanelUI() {
+  const g = E();
+  $("editingName").textContent = g.name;
+  ui.panel.classList.toggle("editing-nora", g.id === "nora");
+  document.querySelectorAll("#editGrid .b").forEach(b => b.classList.toggle("on", b.dataset.edit === editing));
+  document.querySelectorAll("#poseGrid .b").forEach(b => b.classList.toggle("on", b.dataset.pose === g.currentPose));
+  rebuildOutfitGrid();
+  updateOutfitUI();
+  $("clearVrmBtn").textContent = "Use Built-in " + g.name + " for Slot";
+  $("loadVrmBtn").textContent = "Load .VRM for " + g.name;
+}
+
+document.querySelectorAll("#modeGrid .b").forEach(b => b.addEventListener("click", () => setRoomMode(b.dataset.mode)));
+document.querySelectorAll("#editGrid .b").forEach(b => b.addEventListener("click", () => setEditing(b.dataset.edit)));
+document.querySelectorAll("#duoGrid .b").forEach(b => b.addEventListener("click", () => startDuo(b.dataset.duo)));
+document.querySelectorAll("#poseGrid .b").forEach(b => b.addEventListener("click", () => {
+  if (duo.name) endDuo(false);
+  const g = E(); g.savedPose = null;
+  g.setPose(b.dataset.pose); refreshPanelUI();
+}));
+document.querySelectorAll("[data-action]").forEach(b => b.addEventListener("click", () => { if (duo.name) endDuo(true); E().startAction(b.dataset.action); }));
+document.querySelectorAll("[data-react]").forEach(b => b.addEventListener("click", () => { if (duo.name) endDuo(true); E().react(b.dataset.react); }));
+
+function setHud(hidden) {
+  ui.panel.classList.toggle("hidden", hidden);
+  ui.showPanel.classList.toggle("visible", hidden);
+}
+ui.hideBtn.addEventListener("click", () => setHud(true));
+ui.showPanel.addEventListener("click", () => setHud(false));
+
+const scaleSlider = $("scaleSlider"), rotSlider = $("rotSlider"), heightSlider = $("heightSlider");
+function syncSliders() {
+  scaleSlider.value = placement.scale; $("scaleOut").textContent = placement.scale.toFixed(2) + "x";
+  rotSlider.value = THREE.MathUtils.radToDeg(placement.yaw).toFixed(0); $("rotOut").textContent = Math.round(THREE.MathUtils.radToDeg(placement.yaw)) + "°";
+  heightSlider.value = placement.height; $("heightOut").textContent = placement.height.toFixed(2) + "m";
+  applyPlacement();
+}
+scaleSlider.addEventListener("input", () => { placement.scale = +scaleSlider.value; syncSliders(); });
+rotSlider.addEventListener("input", () => { placement.yaw = D(+rotSlider.value); syncSliders(); });
+heightSlider.addEventListener("input", () => { placement.height = +heightSlider.value; syncSliders(); });
+$("resetBtn").addEventListener("click", () => {
+  placement.x = 0; placement.z = 0; placement.yaw = 0; placement.scale = 1; placement.height = 0;
+  for (const g of [ani, nora]) { g.mover.position.set(0, 0, 0); g.walk.angle = 0; }
+  syncSliders();
+  HOME_CAM(); controls.update();
+  toast("Position reset ✦");
+});
+$("faceBtn").addEventListener("click", () => {
+  const c = new THREE.Vector3(); camera.getWorldPosition(c);
+  const p = new THREE.Vector3(); stage.getWorldPosition(p);
+  placement.yaw = Math.atan2(c.x - p.x, c.z - p.z);
+  syncSliders();
+});
+
+let gridOn = true;
+function applyGridVisibility() {
+  const show = gridOn && !renderer.xr.isPresenting;
+  grid.visible = show;
+  ani.glow.visible = show && ani.anchor.visible;
+  nora.glow.visible = show && nora.anchor.visible;
+}
+$("gridBtn").addEventListener("click", () => { gridOn = !gridOn; applyGridVisibility(); $("gridBtn").classList.toggle("on", gridOn); });
+$("voiceBtn").addEventListener("click", () => { voiceOn = !voiceOn; $("voiceBtn").textContent = voiceOn ? "Voice: On" : "Voice: Off"; $("voiceBtn").classList.toggle("on", voiceOn); if (!voiceOn && currentAudio) currentAudio.pause(); });
+
+$("loadVrmBtn").addEventListener("click", () => $("vrmInput").click());
+$("vrmInput").addEventListener("change", (e) => {
+  const f = e.target.files?.[0]; if (!f) return;
+  const g = E();
+  g.loadVRM(URL.createObjectURL(f), g.currentOutfit, f.name, true);
+  e.target.value = "";
+});
+$("clearVrmBtn").addEventListener("click", () => { E().clearVRMSlot(E().currentOutfit); refreshPanelUI(); });
+
+let dragDepth = 0;
+window.addEventListener("dragenter", (e) => { e.preventDefault(); dragDepth++; ui.drop.classList.add("show"); });
+window.addEventListener("dragover", (e) => { e.preventDefault(); });
+window.addEventListener("dragleave", (e) => { e.preventDefault(); if (--dragDepth <= 0) { dragDepth = 0; ui.drop.classList.remove("show"); } });
+window.addEventListener("drop", (e) => {
+  e.preventDefault(); dragDepth = 0; ui.drop.classList.remove("show");
+  const files = [...(e.dataTransfer?.files || [])];
+  const vrm = files.find(f => /\.vrm$/i.test(f.name));
+  const audio = files.find(f => /\.(mp3|ogg|wav|m4a)$/i.test(f.name) || f.type.startsWith("audio/"));
+  const g = E();
+  if (vrm) { g.loadVRM(URL.createObjectURL(vrm), g.currentOutfit, vrm.name, true); toast("Loading " + vrm.name + " for " + g.name + "…"); }
+  else if (audio) { g.loadedClips[$("audioSlot").value] = URL.createObjectURL(audio); toast("Audio clip set for " + g.name + " · " + $("audioSlot").value); g.playAudio($("audioSlot").value); }
+  else toast("Drop a .vrm file (or an audio clip) here.");
+});
+
+const audioSlot = $("audioSlot");
+AUDIO_KEYS.concat(["blackDress", "redSatin", "oversizedTee", "aniBikini", "cozyHoodie", "emeraldSlip", "silkLounge", "noraBikini"]).forEach(k => { const o = document.createElement("option"); o.value = k; o.textContent = k; audioSlot.appendChild(o); });
+audioSlot.value = "headPat";
+$("loadAudioBtn").addEventListener("click", () => $("audioInput").click());
+$("audioInput").addEventListener("change", (e) => {
+  const f = e.target.files?.[0]; if (!f) return;
+  const key = audioSlot.value, g = E();
+  if (g.loadedClips[key]) URL.revokeObjectURL(g.loadedClips[key]);
+  g.loadedClips[key] = URL.createObjectURL(f);
+  toast("Loaded " + f.name + " for " + g.name + " · \"" + key + "\" ✦");
+  const a = new Audio(g.loadedClips[key]); a.volume = AUDIO_VOLUME; a.play().catch(() => {});
+  e.target.value = "";
+});
+
+window.addEventListener("keydown", (e) => {
+  if (e.target.matches("input,select,textarea")) return;
+  const k = e.key.toLowerCase();
+  if (/^[1-7]$/.test(k)) { if (duo.name) endDuo(false); E().savedPose = null; E().setPose(POSE_ORDER[+k - 1]); refreshPanelUI(); }
+  else if (k === "q") E().startAction("stretch");
+  else if (k === "w") E().startAction("wave");
+  else if (k === "e") E().startAction("kiss");
+  else if (k === "r") E().startAction("spin");
+  else if (k === "o") { E().setOutfit(E().currentOutfit + 1); refreshPanelUI(); }
+  else if (k === "g") $("gridBtn").click();
+  else if (k === "h") setHud(!ui.panel.classList.contains("hidden"));
+  else if (k === "tab") { e.preventDefault(); setEditing(editing === "ani" ? "nora" : "ani"); }
+  else if (k === "escape") $("resetBtn").click();
+});
+
+/* =============================================================================
+ *  Pointer: tap/click a girl to touch her, Shift+drag to move the room (desktop)
+ * ========================================================================== */
+const raycaster = new THREE.Raycaster();
+const ndc = new THREE.Vector2();
+const floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+let ptrDown = null;
+let greeted = false;
+
+canvas.addEventListener("pointerdown", (e) => {
+  ptrDown = { x: e.clientX, y: e.clientY, t: performance.now(), shift: e.shiftKey, id: e.pointerId, moved: false };
+  if (e.shiftKey && !renderer.xr.isPresenting) controls.enabled = false;
+});
+canvas.addEventListener("pointermove", (e) => {
+  if (!ptrDown || !ptrDown.shift || renderer.xr.isPresenting) return;
+  ptrDown.moved = true;
+  ndc.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
+  raycaster.setFromCamera(ndc, camera);
+  const p = new THREE.Vector3();
+  if (raycaster.ray.intersectPlane(floorPlane, p)) { placement.x = p.x; placement.z = p.z; applyPlacement(); }
+});
+canvas.addEventListener("pointerup", (e) => {
+  controls.enabled = true;
+  if (!ptrDown) return;
+  const dx = e.clientX - ptrDown.x, dy = e.clientY - ptrDown.y;
+  const quick = performance.now() - ptrDown.t < 450 && Math.hypot(dx, dy) < 8 && !ptrDown.moved;
+  ptrDown = null;
+  if (!quick || renderer.xr.isPresenting) return;
+  if (!greeted) { greeted = true; playAudioGirl(ani, "greet"); }
+  const h = hitBothAt(e.clientX, e.clientY);
+  if (h) handleTouch(h.girl, h.zone, h.side);
+});
+canvas.addEventListener("pointercancel", () => { ptrDown = null; controls.enabled = true; });
+
+/* =============================================================================
+ *  WebXR: Mixed Reality (immersive-ar) with hit-test tap-to-place
+ * ========================================================================== */
+let xrSupported = false;
+let hitTestSource = null, hitTestSourceRequested = false, lastHitPose = null;
+const reticle = new THREE.Mesh(new THREE.RingGeometry(0.12, 0.16, 40).rotateX(-Math.PI / 2),
+  new THREE.MeshBasicMaterial({ color: 0xd9b978, transparent: true, opacity: 0.9 }));
+const reticleDot = new THREE.Mesh(new THREE.CircleGeometry(0.025, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd1e6 }));
+reticle.add(reticleDot);
+reticle.matrixAutoUpdate = false;
+reticle.visible = false;
+scene.add(reticle);
+let placedInAR = false;
+
+const isQuest = /OculusBrowser|Quest/i.test(navigator.userAgent);
+async function detectXR() {
+  if (!navigator.xr) {
+    setStatus(isQuest ? "quest" : "desktop", isQuest ? "Quest Browser · WebXR unavailable" : "Desktop mode · WebXR not available (open over HTTPS for MR)");
+    ui.xrBtn.textContent = "MR needs HTTPS / Quest";
+    return;
+  }
+  try { xrSupported = await navigator.xr.isSessionSupported("immersive-ar"); } catch (e) { xrSupported = false; }
+  if (xrSupported) {
+    setStatus(isQuest ? "quest" : "desktop", isQuest ? "Quest detected · Mixed Reality ready" : "Desktop · MR-capable browser");
+    ui.xrBtn.disabled = false;
+  } else {
+    setStatus(isQuest ? "quest" : "desktop", isQuest ? "Quest Browser · MR not supported" : "Desktop mode · MR available on Quest 3S");
+    ui.xrBtn.textContent = "MR on Quest 3S";
+  }
+}
+function setStatus(kind, text) { ui.statusDot.className = "dot " + kind; ui.statusText.textContent = text; }
+
+ui.xrBtn.addEventListener("click", async () => {
+  if (renderer.xr.isPresenting) { renderer.xr.getSession()?.end(); return; }
+  try {
+    const session = await navigator.xr.requestSession("immersive-ar", {
+      requiredFeatures: ["hit-test"],
+      optionalFeatures: ["dom-overlay", "local-floor", "anchors"],
+      domOverlay: { root: document.body },
+    });
+    session.addEventListener("select", guardedSelect);
+    session.addEventListener("end", onXREnd);
+    await renderer.xr.setSession(session);
+    enterARVisuals();
+  } catch (err) {
+    console.error(err);
+    toast("Couldn't start Mixed Reality: " + (err?.message || err));
+  }
+});
+
+function enterARVisuals() {
+  document.body.classList.add("ar-mode");
+  scene.background = null; scene.fog = null;
+  floorGroup.visible = false;
+  key.castShadow = false;
+  placedInAR = false;
+  hitTestSourceRequested = false; hitTestSource = null;
+  setStatus("mr", "Mixed Reality · point at the floor and tap to place Ani & Nora");
+  ui.xrBtn.textContent = "Exit Mixed Reality";
+  ui.xrBtn.classList.add("active");
+  $("placeHint").innerHTML = "In MR: <b>tap</b> a spot on your floor to place them, tap <b>Ani</b> or <b>Nora</b> to get a reaction.";
+  ani.say("Ooh, we're in your room! Tap the floor where you want us~", 6000);
+}
+function onXREnd() {
+  document.body.classList.remove("ar-mode");
+  scene.background = bgColor; scene.fog = new THREE.Fog(0x0d0c12, 6.5, 17);
+  floorGroup.visible = true;
+  applyGridVisibility();
+  key.castShadow = true;
+  reticle.visible = false;
+  hitTestSource = null; hitTestSourceRequested = false;
+  ui.xrBtn.textContent = "Enter Mixed Reality";
+  ui.xrBtn.classList.remove("active");
+  detectXR();
+}
+function placeFromReticle() {
+  if (!(reticle.visible && lastHitPose)) return false;
+  const p = new THREE.Vector3().setFromMatrixPosition(reticle.matrix);
+  placement.x = p.x; placement.z = p.z; placement.height = p.y;
+  const cam = new THREE.Vector3(); camera.getWorldPosition(cam);
+  placement.yaw = Math.atan2(cam.x - p.x, cam.z - p.z);
+  syncSliders();
+  return true;
+}
+function onXRSelect(e) {
+  // 1) Touching either girl always wins: check the controller/hand/screen ray against their touch zones first.
+  if (placedInAR) {
+    const touch = hitBothFromXRSelect(e);
+    if (touch) { handleTouch(touch.girl, touch.zone, touch.side); return; }
+  }
+  // 2) Otherwise tapping the floor places / moves the room.
+  if (!placedInAR) {
+    if (placeFromReticle()) {
+      placedInAR = true;
+      setStatus("mr", "Mixed Reality · tap the floor to move them, tap Ani or Nora to interact");
+      heartsBetween(4);
+    }
+    return;
+  }
+  if (placeFromReticle()) setStatus("mr", "Mixed Reality · tap the floor to move them, tap Ani or Nora to interact");
+}
+
+let lastUiTouch = 0;
+document.addEventListener("pointerdown", (e) => { if (e.target.closest("#panel,#topbar,#showPanel")) lastUiTouch = performance.now(); }, true);
+const _origSelect = onXRSelect;
+function guardedSelect(e) {
+  if (performance.now() - lastUiTouch < 600) return;
+  _origSelect(e);
+}
+
+function updateHitTest(frame) {
+  const session = renderer.xr.getSession();
+  if (!session || !frame) return;
+  if (!hitTestSourceRequested) {
+    hitTestSourceRequested = true;
+    session.requestReferenceSpace("viewer").then((viewerSpace) => {
+      session.requestHitTestSource({ space: viewerSpace }).then((src) => { hitTestSource = src; });
+    }).catch(() => {});
+    session.addEventListener("end", () => { hitTestSourceRequested = false; hitTestSource = null; });
+  }
+  if (hitTestSource) {
+    const refSpace = renderer.xr.getReferenceSpace();
+    const results = frame.getHitTestResults(hitTestSource);
+    if (results.length) {
+      const pose = results[0].getPose(refSpace);
+      if (pose) {
+        reticle.visible = true;
+        reticle.matrix.fromArray(pose.transform.matrix);
+        lastHitPose = pose;
+      }
+    } else reticle.visible = false;
+  }
+}
+
+/* =============================================================================
+ *  Toast / resize
+ * ========================================================================== */
+let toastTimer = null;
+function toast(msg, ms = 3200) {
+  ui.toast.textContent = msg;
+  ui.toast.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => ui.toast.classList.remove("show"), ms);
+}
+
+window.addEventListener("resize", () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+/* =============================================================================
+ *  Auto-load hosted VRMs: starters into each girl's first slot, plus optional outfit files
+ * ========================================================================== */
+async function tryLoad(g, url, slot) {
+  try {
+    const res = await fetch(url, { method: "HEAD" });
+    const type = res.headers.get("content-type") || "";
+    if (res.ok && !type.includes("text/html")) { await g.loadVRM(url, slot, url.split("/").pop()); return true; }
+  } catch (e) { /* not hosted */ }
+  return false;
+}
+async function autoloadAll() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  await Promise.all([ani, nora].map(async (g) => {
+    let ok = await tryLoad(g, g.OUTFITS[0].file, 0);
+    if (!ok) ok = await tryLoad(g, FIRST_SLOT_ALT[g.id], 0);
+    await Promise.all(g.OUTFITS.slice(1).map((o, i) => tryLoad(g, o.file, i + 1)));
+  }));
+  refreshPanelUI();
+}
+
+/* =============================================================================
+ *  Main loop
+ * ========================================================================== */
+let idleTalk = 16;
+let idleWho = 0;
+function animate(time, frame) {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const t = clock.elapsedTime;
+
+  updateDuo(t, dt);
+  for (const g of [ani, nora]) {
+    if (!g.anchor.visible) continue;
+    g.updateWalk(t, dt);
+    g.updatePose(t, dt);
+    g.updateBlink(t, dt);
+    const v = g.activeVRM();
+    applyCustomPose(g);   // custom held pose overrides animation BEFORE vrm.update copies normalized -> raw bones
+    if (v) v.update(dt);
+    g.updateBubble();
+    // glow ring follows the girl
+    const wp = new THREE.Vector3(); g.mover.getWorldPosition(wp);
+    g.glow.position.set(wp.x, 0.004 + placement.height, wp.z);
+    g.glow.material.opacity = 0.25 + Math.sin(t * 2 + (g.id === "nora" ? 1 : 0)) * 0.08;
+  }
+
+  updateXRDrag();
+  updateHandlePositions();
+  if (renderer.xr.isPresenting) updateHitTest(frame);
+  else controls.update();
+
+  idleTalk -= dt;
+  if (idleTalk <= 0) {
+    idleTalk = 14 + Math.random() * 12;
+    const vis = visibleGirls();
+    if (!duo.name && vis.length) {
+      const g = vis[idleWho % vis.length]; idleWho++;
+      if (!g.bubble.classList.contains("show") && !g.action) g.say(pick(g.LINES[g.currentPose] || g.LINES.idle));
+    }
+  }
+  renderer.render(scene, camera);
+}
+
+renderer.setAnimationLoop(animate);
+syncSliders();
+setRoomMode("duo", false);
+refreshPanelUI();
+detectXR();
+autoloadAll();
+
+setTimeout(() => {
+  ui.loading.classList.add("done");
+  ani.say(pick(ANI_LINES.greet), 5200);
+  setTimeout(() => nora.say(pick(NORA_LINES.greet), 4800), 1100);
+}, 600);
+
+// screen position of a bone (for tests / debugging)
+function screenOf(who, bone) {
+  const g = GIRLS[who];
+  const b = g.getBone(bone) || g.placeholder;
+  const p = new THREE.Vector3(); b.getWorldPosition(p);
+  p.project(camera);
+  return { x: (p.x * 0.5 + 0.5) * window.innerWidth, y: (-p.y * 0.5 + 0.5) * window.innerHeight };
+}
+
+
+/* =============================================================================
+ *  Grab & Pose — interactive skeleton mapping with grab handles + natural IK
+ *  Works on VRM 0.x, VRM 1.0 and the built-in stand-in rigs. All posing math is
+ *  done on WORLD positions of the (normalized) bones, so bone-axis differences
+ *  between VRM versions never flip elbows or knees.
+ * ========================================================================== */
+const grab = {
+  on: false,            // Grab & Pose mode
+  handlesVisible: true,
+  hover: null,
+  drag: null,           // { handle, ... }
+};
+const GRAB_HANDLES = [
+  { id: "head",      bone: "head",      color: 0xff4f9a, label: "Head" },
+  { id: "chest",     bone: "chest",     color: 0x3fbf92, label: "Chest / Spine" },
+  { id: "hips",      bone: "hips",      color: 0xd9b978, label: "Hips" },
+  { id: "leftHand",  bone: "leftHand",  color: 0x7fd1ff, label: "Left Hand" },
+  { id: "rightHand", bone: "rightHand", color: 0x7fd1ff, label: "Right Hand" },
+  { id: "leftFoot",  bone: "leftFoot",  color: 0xc79bff, label: "Left Foot" },
+  { id: "rightFoot", bone: "rightFoot", color: 0xc79bff, label: "Right Foot" },
+];
+const SKEL_LINES = [
+  ["hips", "spine"], ["spine", "chest"], ["chest", "neck"], ["neck", "head"],
+  ["chest", "leftShoulder"], ["leftShoulder", "leftUpperArm"], ["leftUpperArm", "leftLowerArm"], ["leftLowerArm", "leftHand"],
+  ["chest", "rightShoulder"], ["rightShoulder", "rightUpperArm"], ["rightUpperArm", "rightLowerArm"], ["rightLowerArm", "rightHand"],
+  ["hips", "leftUpperLeg"], ["leftUpperLeg", "leftLowerLeg"], ["leftLowerLeg", "leftFoot"],
+  ["hips", "rightUpperLeg"], ["rightUpperLeg", "rightLowerLeg"], ["rightLowerLeg", "rightFoot"],
+];
+const grabGroup = new THREE.Group();
+grabGroup.name = "GrabHandles";
+scene.add(grabGroup);
+const handleMeshes = {};
+for (const h of GRAB_HANDLES) {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 18),
+    new THREE.MeshBasicMaterial({ color: h.color, transparent: true, opacity: 0.92, depthTest: false }));
+  m.renderOrder = 20;
+  const halo = new THREE.Mesh(new THREE.SphereGeometry(1.55, 20, 14),
+    new THREE.MeshBasicMaterial({ color: h.color, transparent: true, opacity: 0.25, depthTest: false, depthWrite: false }));
+  halo.renderOrder = 19;
+  m.add(halo);
+  m.userData.handle = h;
+  m.visible = false;
+  grabGroup.add(m);
+  handleMeshes[h.id] = m;
+}
+const skelGeo = new THREE.BufferGeometry();
+skelGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(SKEL_LINES.length * 6), 3));
+const skelLines = new THREE.LineSegments(skelGeo, new THREE.LineBasicMaterial({ color: 0x66f2ff, transparent: true, opacity: 0.95, depthTest: false }));
+skelLines.renderOrder = 18;
+skelLines.frustumCulled = false;
+skelLines.visible = false;
+grabGroup.add(skelLines);
+const jointDots = {};
+for (const n of ["neck", "leftUpperArm", "leftLowerArm", "rightUpperArm", "rightLowerArm", "leftUpperLeg", "leftLowerLeg", "rightUpperLeg", "rightLowerLeg", "spine"]) {
+  const d = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial({ color: 0xfff1c9, transparent: true, opacity: 0.8, depthTest: false }));
+  d.renderOrder = 19; d.visible = false;
+  grabGroup.add(d);
+  jointDots[n] = d;
+}
+
+function grabGirl() { const g = E(); return g && g.anchor.visible ? g : null; }
+function poseState(g) {
+  if (!g.custom) g.custom = { locked: false, quats: {}, hipsPos: null, root: null };
+  return g.custom;
+}
+function boneOf(g, name) { return g.getBone(name); }
+
+// Capture the currently displayed pose (all normalized bones) as the custom pose
+function capturePose(g) {
+  const c = poseState(g);
+  // make sure world matrices reflect the current animation frame
+  g.orient.updateWorldMatrix(true, true);
+  c.quats = {};
+  for (const n of BONES) { const b = boneOf(g, n); if (b) c.quats[n] = b.quaternion.clone(); }
+  const hips = boneOf(g, "hips");
+  c.hipsPos = hips ? hips.position.clone() : null;
+  c.root = g.activeVRM() ? g.activeVRM().scene : g.placeholder;
+  c.locked = true;
+}
+function applyCustomPose(g) {
+  const c = g.custom;
+  if (!c || !c.locked) return;
+  const root = g.activeVRM() ? g.activeVRM().scene : g.placeholder;
+  if (c.root !== root) { c.locked = false; return; } // model swapped: drop stale pose
+  for (const n of BONES) { const b = boneOf(g, n); if (b && c.quats[n]) b.quaternion.copy(c.quats[n]); }
+  const hips = boneOf(g, "hips");
+  if (hips && c.hipsPos) hips.position.copy(c.hipsPos);
+  root.updateWorldMatrix(true, true);
+}
+function saveCustomPose(g) {
+  const c = poseState(g);
+  for (const n of BONES) { const b = boneOf(g, n); if (b) c.quats[n] = b.quaternion.clone(); }
+  const hips = boneOf(g, "hips");
+  if (hips) c.hipsPos = hips.position.clone();
+  c.locked = true;
+}
+
+/* ---------- rotation helpers (world space) ---------- */
+const _wq = new THREE.Quaternion(), _pq = new THREE.Quaternion(), _dq = new THREE.Quaternion();
+// Rotate a bone in world space by quaternion q (about its own origin)
+function rotateBoneWorld(bone, q) {
+  bone.parent.getWorldQuaternion(_pq);
+  bone.getWorldQuaternion(_wq);
+  const newWorld = q.clone().multiply(_wq);
+  bone.quaternion.copy(_pq.invert().multiply(newWorld));
+  bone.updateWorldMatrix(false, true);
+}
+// Rotate bone so the direction from the bone to 'child' points along desiredDir (world)
+const _bp = new THREE.Vector3(), _cp = new THREE.Vector3(), _cur = new THREE.Vector3();
+function aimBoneAt(bone, child, desiredDir) {
+  bone.getWorldPosition(_bp);
+  child.getWorldPosition(_cp);
+  _cur.copy(_cp).sub(_bp);
+  if (_cur.lengthSq() < 1e-10 || desiredDir.lengthSq() < 1e-10) return;
+  _cur.normalize();
+  _dq.setFromUnitVectors(_cur, desiredDir.clone().normalize());
+  rotateBoneWorld(bone, _dq);
+}
+
+/* ---------- analytic 2-bone IK ---------- */
+const _S = new THREE.Vector3(), _Eb = new THREE.Vector3(), _Hd = new THREE.Vector3();
+const _toT = new THREE.Vector3(), _pole = new THREE.Vector3(), _bend = new THREE.Vector3(), _elbowT = new THREE.Vector3();
+function solveTwoBone(g, upperName, lowerName, endName, target, poleDirWorld) {
+  const upper = boneOf(g, upperName), lower = boneOf(g, lowerName), end = boneOf(g, endName);
+  if (!upper || !lower || !end) return;
+  upper.getWorldPosition(_S); lower.getWorldPosition(_Eb); end.getWorldPosition(_Hd);
+  const l1 = _S.distanceTo(_Eb), l2 = _Eb.distanceTo(_Hd);
+  if (l1 < 1e-5 || l2 < 1e-5) return;
+  _toT.copy(target).sub(_S);
+  let d = _toT.length();
+  if (d < 1e-6) { _toT.set(0, -1, 0); d = 1e-6; }
+  const maxD = (l1 + l2) * 0.999, minD = Math.abs(l1 - l2) + 1e-4;
+  d = clamp(d, minD, maxD);
+  const dir = _toT.clone().normalize();
+  // bend direction: pole projected perpendicular to the limb axis
+  _pole.copy(poleDirWorld);
+  _bend.copy(_pole).addScaledVector(dir, -_pole.dot(dir));
+  if (_bend.lengthSq() < 1e-8) {
+    // current bend as fallback
+    _bend.copy(_Eb).sub(_S).addScaledVector(dir, -_Eb.clone().sub(_S).dot(dir));
+    if (_bend.lengthSq() < 1e-8) _bend.set(0, 0, 1).addScaledVector(dir, -dir.z);
+  }
+  _bend.normalize();
+  const a = (l1 * l1 - l2 * l2 + d * d) / (2 * d);
+  const h = Math.sqrt(Math.max(0, l1 * l1 - a * a));
+  _elbowT.copy(_S).addScaledVector(dir, a).addScaledVector(_bend, h);
+  // 1) swing upper bone so elbow goes to the desired elbow point
+  aimBoneAt(upper, lower, _elbowT.clone().sub(_S));
+  // 2) swing lower bone so the end goes to the target
+  lower.getWorldPosition(_Eb);
+  aimBoneAt(lower, end, target.clone().sub(_Eb));
+}
+
+// character facing direction in world (horizontal), for pole vectors
+const _fwd = new THREE.Vector3();
+function facingDir(g) {
+  g.mover.getWorldQuaternion(_wq);
+  _fwd.set(0, 0, 1).applyQuaternion(_wq);
+  _fwd.y = 0;
+  if (_fwd.lengthSq() < 1e-6) _fwd.set(0, 0, 1);
+  return _fwd.normalize();
+}
+function characterUp(g) {
+  g.mover.getWorldQuaternion(_wq);
+  return new THREE.Vector3(0, 1, 0).applyQuaternion(_wq).normalize();
+}
+
+/* ---------- handle dragging ---------- */
+function ensureLocked(g) {
+  const c = poseState(g);
+  const root = g.activeVRM() ? g.activeVRM().scene : g.placeholder;
+  if (!c.locked || c.root !== root) capturePose(g);
+  if (duo.name) endDuo(true);
+  g.action = null; g.reaction = null;
+}
+function beginHandleDrag(g, handleId, source) {
+  ensureLocked(g);
+  const m = handleMeshes[handleId];
+  const start = new THREE.Vector3(); m.getWorldPosition(start);
+  grab.drag = { g, id: handleId, start, source, last: start.clone(),
+    headQ0: boneOf(g, "head") ? boneOf(g, "head").quaternion.clone() : null,
+    chestQ0: null, moved: false };
+  controls.enabled = false;
+  updateGrabUI();
+}
+function dragHandleTo(worldPoint) {
+  const d = grab.drag; if (!d) return;
+  const g = d.g;
+  const target = worldPoint.clone();
+  const delta = target.clone().sub(d.start);
+  if (delta.lengthSq() > 1e-8) d.moved = true;
+  const fwd = facingDir(g);
+  switch (d.id) {
+    case "leftHand":
+      solveTwoBone(g, "leftUpperArm", "leftLowerArm", "leftHand", target, fwd.clone().negate().add(new THREE.Vector3().crossVectors(fwd, characterUp(g)).multiplyScalar(0.35)));
+      break;
+    case "rightHand":
+      solveTwoBone(g, "rightUpperArm", "rightLowerArm", "rightHand", target, fwd.clone().negate().add(new THREE.Vector3().crossVectors(characterUp(g), fwd).multiplyScalar(0.35)));
+      break;
+    case "leftFoot":
+    case "rightFoot": {
+      const side = d.id === "leftFoot" ? "left" : "right";
+      solveTwoBone(g, side + "UpperLeg", side + "LowerLeg", side + "Foot", target, fwd.clone());
+      break;
+    }
+    case "head": {
+      // turn / tilt the head toward the drag direction
+      const head = boneOf(g, "head");
+      const hp = new THREE.Vector3(); head.getWorldPosition(hp);
+      const sc = placement.scale || 1;
+      const yaw = clamp(delta.dot(new THREE.Vector3().crossVectors(characterUp(g), fwd)) * -1 / (0.18 * sc), -1.2, 1.2) * -1;
+      const right = new THREE.Vector3().crossVectors(characterUp(g), fwd).negate();
+      const sideways = delta.dot(right);
+      const updown = delta.dot(characterUp(g));
+      const yawA = clamp(sideways / (0.16 * sc), -1.3, 1.3);
+      const pitchA = clamp(-updown / (0.16 * sc), -0.8, 0.8);
+      // reset head to pose at drag start, then add world rotations
+      head.quaternion.copy(d.headQ0);
+      head.updateWorldMatrix(false, true);
+      rotateBoneWorld(head, new THREE.Quaternion().setFromAxisAngle(characterUp(g), yawA));
+      rotateBoneWorld(head, new THREE.Quaternion().setFromAxisAngle(right, pitchA));
+      break;
+    }
+    case "chest": {
+      // lean / arch upper body: rotate spine + chest toward the drag
+      const spine = boneOf(g, "spine"), chest = boneOf(g, "chest");
+      if (!d.chestQ0) d.chestQ0 = { spine: spine.quaternion.clone(), chest: chest.quaternion.clone() };
+      spine.quaternion.copy(d.chestQ0.spine); chest.quaternion.copy(d.chestQ0.chest);
+      spine.updateWorldMatrix(false, true);
+      const sc = placement.scale || 1;
+      const right = new THREE.Vector3().crossVectors(characterUp(g), fwd).negate();
+      const fwdAmt = delta.dot(fwd), sideAmt = delta.dot(right), up = characterUp(g);
+      const pitch = clamp(fwdAmt / (0.25 * sc), -0.7, 0.7);      // forward lean / backward arch
+      const roll = clamp(-sideAmt / (0.25 * sc), -0.6, 0.6);
+      rotateBoneWorld(spine, new THREE.Quaternion().setFromAxisAngle(right, pitch * 0.5));
+      rotateBoneWorld(chest, new THREE.Quaternion().setFromAxisAngle(right, pitch * 0.5));
+      rotateBoneWorld(spine, new THREE.Quaternion().setFromAxisAngle(fwd, roll * 0.5));
+      rotateBoneWorld(chest, new THREE.Quaternion().setFromAxisAngle(fwd, roll * 0.5));
+      break;
+    }
+    case "hips": {
+      // move body position / height: shift the hips bone in its parent space
+      const hips = boneOf(g, "hips");
+      if (!d.hipsP0) { d.hipsP0 = hips.position.clone(); d.lastTarget = d.start.clone(); }
+      const parent = hips.parent;
+      const a = parent.worldToLocal(d.start.clone());
+      const b = parent.worldToLocal(target.clone());
+      const off = b.sub(a);
+      hips.position.copy(d.hipsP0).add(off);
+      // slight lean of hips following horizontal drag
+      hips.updateWorldMatrix(false, true);
+      break;
+    }
+  }
+  saveCustomPose(g);
+  updateHandlePositions();
+}
+function endHandleDrag() {
+  if (!grab.drag) return;
+  const d = grab.drag;
+  grab.drag = null;
+  controls.enabled = true;
+  if (d.moved) toast(d.g.name + " · pose held ✦  (Reset Pose to animate again)");
+  updateGrabUI();
+}
+
+/* ---------- visuals ---------- */
+const _hv2 = new THREE.Vector3();
+function updateHandlePositions() {
+  const g = grabGirl();
+  const show = grab.on && g;
+  const vis = !!show && grab.handlesVisible;
+  for (const h of GRAB_HANDLES) {
+    const m = handleMeshes[h.id];
+    m.visible = vis;
+    if (!show) continue;
+    const b = boneOf(g, h.bone);
+    if (!b) { m.visible = false; continue; }
+    b.getWorldPosition(_hv2);
+    m.position.copy(_hv2);
+    const ws = (placement.scale || 1);
+    const base = 0.032 * ws;
+    const active = (grab.drag && grab.drag.id === h.id) || (grab.hover === h.id);
+    m.scale.setScalar(active ? base * 1.45 : base);
+    m.material.opacity = active ? 1 : 0.88;
+  }
+  skelLines.visible = vis;
+  for (const n in jointDots) jointDots[n].visible = vis;
+  if (show && vis) {
+    const arr = skelGeo.attributes.position.array;
+    SKEL_LINES.forEach(([a, b], i) => {
+      const ba = boneOf(g, a), bb = boneOf(g, b);
+      const pa = ba ? ba.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3();
+      const pb = bb ? bb.getWorldPosition(new THREE.Vector3()) : pa;
+      arr.set([pa.x, pa.y, pa.z, pb.x, pb.y, pb.z], i * 6);
+    });
+    skelGeo.attributes.position.needsUpdate = true;
+    for (const n in jointDots) {
+      const b = boneOf(g, n);
+      if (!b) { jointDots[n].visible = false; continue; }
+      b.getWorldPosition(_hv2);
+      jointDots[n].position.copy(_hv2);
+      jointDots[n].scale.setScalar(0.013 * (placement.scale || 1));
+    }
+  }
+}
+function updateGrab(dt) {
+  for (const g of [ani, nora]) applyCustomPose(g);
+  updateHandlePositions();
+}
+
+/* ---------- picking ---------- */
+const grabRay = new THREE.Raycaster();
+function pickHandleAt(clientX, clientY) {
+  if (!grab.on || !grab.handlesVisible) return null;
+  ndc.set((clientX / window.innerWidth) * 2 - 1, -(clientY / window.innerHeight) * 2 + 1);
+  grabRay.setFromCamera(ndc, camera);
+  const list = Object.values(handleMeshes).filter(m => m.visible);
+  // generous pick radius: scale up temporary? use distance to ray
+  let best = null, bestD = Infinity;
+  const camPos = new THREE.Vector3(); camera.getWorldPosition(camPos);
+  for (const m of list) {
+    const p = new THREE.Vector3(); m.getWorldPosition(p);
+    const dist = grabRay.ray.distanceToPoint(p);
+    const radius = Math.max(m.scale.x * 1.9, camPos.distanceTo(p) * 0.018);
+    if (dist < radius && dist < bestD) {
+      // must be in front of camera
+      const toP = p.clone().sub(grabRay.ray.origin);
+      if (toP.dot(grabRay.ray.direction) < 0) continue;
+      bestD = dist; best = m;
+    }
+  }
+  return best;
+}
+const dragPlane = new THREE.Plane();
+function planePointFromPointer(clientX, clientY, out) {
+  ndc.set((clientX / window.innerWidth) * 2 - 1, -(clientY / window.innerHeight) * 2 + 1);
+  grabRay.setFromCamera(ndc, camera);
+  return grabRay.ray.intersectPlane(dragPlane, out);
+}
+function startPointerDrag(e, handleMesh) {
+  const g = grabGirl(); if (!g) return;
+  const hp = new THREE.Vector3(); handleMesh.getWorldPosition(hp);
+  const n = new THREE.Vector3(); camera.getWorldDirection(n);
+  dragPlane.setFromNormalAndCoplanarPoint(n, hp);
+  const p = new THREE.Vector3();
+  beginHandleDrag(g, handleMesh.userData.handle.id, "pointer");
+  if (planePointFromPointer(e.clientX, e.clientY, p)) grab.drag.offset = hp.clone().sub(p);
+  else grab.drag.offset = new THREE.Vector3();
+  try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+}
+
+canvas.addEventListener("pointerdown", (e) => {
+  if (!grab.on || renderer.xr.isPresenting) return;
+  const m = pickHandleAt(e.clientX, e.clientY);
+  if (!m) return;
+  e.stopImmediatePropagation();
+  e.preventDefault();
+  ptrDown = null;
+  startPointerDrag(e, m);
+}, true);
+canvas.addEventListener("pointermove", (e) => {
+  if (grab.drag && grab.drag.source === "pointer") {
+    const p = new THREE.Vector3();
+    if (planePointFromPointer(e.clientX, e.clientY, p)) dragHandleTo(p.add(grab.drag.offset || new THREE.Vector3()));
+    e.stopImmediatePropagation();
+    return;
+  }
+  if (grab.on && grab.handlesVisible && !renderer.xr.isPresenting && e.pointerType !== "touch") {
+    const m = pickHandleAt(e.clientX, e.clientY);
+    grab.hover = m ? m.userData.handle.id : null;
+    if (!ptrDown) canvas.style.cursor = m ? "grab" : "";
+  }
+}, true);
+window.addEventListener("pointerup", (e) => {
+  if (grab.drag && grab.drag.source === "pointer") {
+    endHandleDrag();
+    ptrDown = null;
+  }
+}, true);
+canvas.addEventListener("pointercancel", () => { if (grab.drag && grab.drag.source === "pointer") endHandleDrag(); });
+
+/* ---------- WebXR controllers: ray + trigger/squeeze grabs a handle ---------- */
+const xrControllers = [];
+function setupXRControllers() {
+  for (let i = 0; i < 2; i++) {
+    const c = renderer.xr.getController(i);
+    const rayGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, -3)]);
+    const rayLine = new THREE.Line(rayGeo, new THREE.LineBasicMaterial({ color: 0xffd1e6, transparent: true, opacity: 0.6 }));
+    c.add(rayLine);
+    c.userData.rayLine = rayLine;
+    scene.add(c);
+    const grip = renderer.xr.getControllerGrip(i);
+    scene.add(grip);
+    xrControllers.push(c);
+    const start = () => xrGrabStart(c);
+    const end = () => { if (grab.drag && grab.drag.source === "xr" && grab.drag.controller === c) endHandleDrag(); };
+    c.addEventListener("selectstart", start);
+    c.addEventListener("squeezestart", start);
+    c.addEventListener("selectend", end);
+    c.addEventListener("squeezeend", end);
+  }
+}
+setupXRControllers();
+const _cm = new THREE.Matrix4();
+function controllerRay(c) {
+  _cm.identity().extractRotation(c.matrixWorld);
+  const origin = new THREE.Vector3().setFromMatrixPosition(c.matrixWorld);
+  const dir = new THREE.Vector3(0, 0, -1).applyMatrix4(_cm).normalize();
+  return new THREE.Ray(origin, dir);
+}
+function xrGrabStart(c) {
+  if (!grab.on || !grab.handlesVisible || grab.drag) return;
+  scene.updateMatrixWorld(true);
+  const ray = controllerRay(c);
+  let best = null, bestD = Infinity, bestP = null;
+  for (const m of Object.values(handleMeshes)) {
+    if (!m.visible) continue;
+    const p = new THREE.Vector3(); m.getWorldPosition(p);
+    const along = p.clone().sub(ray.origin).dot(ray.direction);
+    if (along < 0) continue;
+    const dist = ray.distanceToPoint(p);
+    if (dist < Math.max(m.scale.x * 2.5, 0.06) && dist < bestD) { bestD = dist; best = m; bestP = p; }
+  }
+  if (!best) return;
+  const g = grabGirl(); if (!g) return;
+  beginHandleDrag(g, best.userData.handle.id, "xr");
+  grab.drag.controller = c;
+  grab.drag.distance = bestP.clone().sub(ray.origin).length();
+  grab.drag.offset = bestP.clone().sub(ray.origin.clone().addScaledVector(ray.direction, grab.drag.distance));
+  c.userData.grabbing = true;
+}
+function updateXRDrag() {
+  const d = grab.drag;
+  if (!d || d.source !== "xr" || !d.controller) return;
+  scene.updateMatrixWorld(true);
+  const ray = controllerRay(d.controller);
+  const p = ray.origin.clone().addScaledVector(ray.direction, d.distance).add(d.offset || new THREE.Vector3());
+  dragHandleTo(p);
+}
+
+/* ---------- UI ---------- */
+function updateGrabUI() {
+  const btn = $("grabPoseBtn");
+  btn.textContent = grab.on ? "Grab & Pose: On" : "Grab & Pose: Off";
+  btn.classList.toggle("on", grab.on);
+  $("showHandlesBtn").textContent = grab.handlesVisible ? "Show Handles: On" : "Show Handles: Off";
+  $("showHandlesBtn").classList.toggle("on", grab.handlesVisible);
+  const g = E();
+  const locked = !!(g.custom && g.custom.locked);
+  $("lockPoseBtn").textContent = locked ? "🔒 Pose Held" : "Lock / Hold Pose";
+  $("lockPoseBtn").classList.toggle("on", locked);
+  $("grabStatus").textContent = grab.on
+    ? (g.name + (locked ? " · custom pose held" : " · drag a glowing handle to pose " + g.name))
+    : "Turn on Grab & Pose to show " + g.name + "'s skeleton handles.";
+}
+function setGrabMode(on) {
+  grab.on = !!on;
+  if (grab.on) {
+    if (duo.name) endDuo(false);
+    grab.handlesVisible = true;
+    toast("Grab & Pose on for " + E().name + " · drag the glowing handles ✦");
+  } else {
+    if (grab.drag) endHandleDrag();
+  }
+  updateGrabUI();
+}
+$("grabPoseBtn").addEventListener("click", () => setGrabMode(!grab.on));
+$("showHandlesBtn").addEventListener("click", () => { grab.handlesVisible = !grab.handlesVisible; updateGrabUI(); });
+$("lockPoseBtn").addEventListener("click", () => {
+  const g = E();
+  const c = poseState(g);
+  if (c.locked) { toast(g.name + "'s pose is already held. Use Reset Pose to animate again."); return; }
+  capturePose(g);
+  updateGrabUI();
+  toast(g.name + "'s current pose is locked ✦");
+});
+function resetCustomPose(g) {
+  if (g.custom) { g.custom.locked = false; }
+}
+$("resetPoseBtn").addEventListener("click", () => {
+  const g = E();
+  resetCustomPose(g);
+  updateGrabUI();
+  toast(g.name + " is back to animated poses ✦");
+});
+// switching the edited girl keeps each girl's own held pose; refresh labels
+const _refreshPanelUI = refreshPanelUI;
+refreshPanelUI = function () { _refreshPanelUI(); if ($("grabPoseBtn")) updateGrabUI(); };
+
+// programmatic helpers (testing / future UI)
+function handleScreenPos(id) {
+  const m = handleMeshes[id];
+  const p = new THREE.Vector3(); m.getWorldPosition(p); p.project(camera);
+  return { x: (p.x * 0.5 + 0.5) * window.innerWidth, y: (-p.y * 0.5 + 0.5) * window.innerHeight };
+}
+function moveHandleBy(id, dx, dy, dz = 0) {
+  const g = grabGirl(); if (!g) return false;
+  if (!grab.on) setGrabMode(true);
+  beginHandleDrag(g, id, "api");
+  const hb = boneOf(g, (GRAB_HANDLES.find(h => h.id === id) || {}).bone || id);
+  const p = new THREE.Vector3(); if (hb) hb.getWorldPosition(p); else handleMeshes[id].getWorldPosition(p);
+  // dx/dy are camera-plane offsets (meters), dz along camera forward
+  const right = new THREE.Vector3(), up = new THREE.Vector3(), fwdC = new THREE.Vector3();
+  camera.matrixWorld.extractBasis(right, up, fwdC);
+  p.addScaledVector(right, dx).addScaledVector(up, dy).addScaledVector(fwdC, -dz);
+  dragHandleTo(p);
+  endHandleDrag();
+  return true;
+}
+function boneWorldPos(who, name) {
+  const g = GIRLS[who]; const b = boneOf(g, name);
+  const p = new THREE.Vector3(); if (b) b.getWorldPosition(p);
+  return p.toArray().map(v => +v.toFixed(4));
+}
+function boneQuat(who, name) {
+  const g = GIRLS[who]; const b = boneOf(g, name);
+  return b ? b.quaternion.toArray().map(v => +v.toFixed(4)) : null;
+}
+
+
+/* =============================================================================
+ *  Realism / Spring Physics — bounce slider + natural breathing & blinking
+ * ========================================================================== */
+const realism = { bounce: 100, alive: true };
+function rememberSpringBaseline(vrm) {
+  const mgr = vrm && vrm.springBoneManager;
+  if (!mgr || !mgr.joints) return;
+  for (const j of mgr.joints) {
+    if (j.settings && j.userDataSpringBase === undefined) {
+      j.userDataSpringBase = { stiffness: j.settings.stiffness, dragForce: j.settings.dragForce };
+    }
+  }
+}
+function applyBounceToVRM(vrm) {
+  const mgr = vrm && vrm.springBoneManager;
+  if (!mgr || !mgr.joints) return 0;
+  rememberSpringBaseline(vrm);
+  const pct = realism.bounce;
+  let n = 0;
+  for (const j of mgr.joints) {
+    const base = j.userDataSpringBase; if (!base || !j.settings) continue;
+    if (pct <= 0) {
+      // Off: very stiff + heavy drag so hair/skirts stay put without bouncing
+      j.settings.stiffness = Math.max(base.stiffness * 6, 4);
+      j.settings.dragForce = 1;
+    } else {
+      const k = pct / 100;                       // 1 = Normal
+      // lower stiffness & drag => more bounce; higher => softer, calmer motion
+      j.settings.stiffness = base.stiffness * (k <= 1 ? 1 + (1 - k) * 1.0 : 1 - (k - 1) * 0.6);
+      j.settings.dragForce = Math.min(1, Math.max(0, base.dragForce * (k <= 1 ? 1 + (1 - k) * 0.8 : 1 - (k - 1) * 0.6)));
+    }
+    n++;
+  }
+  return n;
+}
+function applyBounceAll() {
+  let n = 0;
+  for (const g of [ani, nora]) for (const s of g.vrmSlots) if (s && s.vrm) n += applyBounceToVRM(s.vrm);
+  const out = $("bounceOut");
+  const pct = realism.bounce;
+  out.textContent = pct + "% " + (pct === 0 ? "Off" : pct < 100 ? "Soft" : pct === 100 ? "Normal" : "Bouncy");
+  $("bounceSlider").value = pct;
+  document.querySelectorAll("[data-bounce]").forEach(b => b.classList.toggle("on", +b.dataset.bounce === pct));
+  return n;
+}
+function setBounce(pct) { realism.bounce = Math.min(200, Math.max(0, Math.round(+pct || 0))); return applyBounceAll(); }
+$("bounceSlider").addEventListener("input", (e) => setBounce(e.target.value));
+document.querySelectorAll("[data-bounce]").forEach(b => b.addEventListener("click", () => setBounce(b.dataset.bounce)));
+function setAlive(on) {
+  realism.alive = !!on;
+  const b = $("aliveBtn");
+  b.textContent = realism.alive ? "Breathing & Blinking: On" : "Breathing & Blinking: Off";
+  b.classList.toggle("on", realism.alive);
+}
+$("aliveBtn").addEventListener("click", () => setAlive(!realism.alive));
+
+window.DUO_APP = {
+  grab, setGrabMode, moveHandleBy, handleScreenPos, boneWorldPos, boneQuat, capturePose, resetCustomPose, pickHandleAt,
+  setRoomMode, setEditing, startDuo, endDuo, handleTouch, hitBothAt, screenOf, refreshPanelUI,
+  girls: GIRLS, ani, nora, duo, THREE, scene, stage, camera, controls, placement,
+  get mode() { return roomMode; }, get editing() { return editing; },
+  lastTouch: null,
+  state() {
+    return {
+      mode: roomMode, editing, duo: duo.name,
+      ani: { visible: ani.anchor.visible, pose: ani.currentPose, outfit: ani.currentOutfit, vrm: ani.vrmSlots.map(s => s ? s.source : null), x: +ani.anchor.position.x.toFixed(3) },
+      nora: { visible: nora.anchor.visible, pose: nora.currentPose, outfit: nora.currentOutfit, vrm: nora.vrmSlots.map(s => s ? s.source : null), x: +nora.anchor.position.x.toFixed(3) },
+    };
+  },
+};
+
+window.addEventListener("error", (e) => { console.error("Duo app error:", e.message); });
+</script>
+<script>
+  window.addEventListener("load", () => {
+    setTimeout(() => {
+      const l = document.getElementById("loading");
+      if (l && !l.classList.contains("done") && !window.DUO_APP) {
+        l.innerHTML = '<div style="max-width:520px;text-align:center;padding:20px;line-height:1.5">Ani &amp; Nora couldn\'t load the 3D libraries.<br>If you opened this file directly from your computer, serve it from a local web server (for example <code>python -m http.server</code>) or upload it to Netlify Drop / GitHub Pages, then open it in Chrome.</div>';
+      }
+    }, 8000);
+  });
+</script>
+</body>
+</html>
