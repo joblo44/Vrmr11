@@ -381,20 +381,29 @@ const CROSS = {
   },
 };
 
+const REALISTIC_OUTFITS = [
+  { id: "realBikini",   label: "Real: Pink Bikini",     file: "./realistic-pink-bikini.vrm" },
+  { id: "realParty",    label: "Real: Black Mini",      file: "./realistic-black-party-mini-dress.vrm" },
+  { id: "realBodysuit", label: "Real: Red Bodysuit",    file: "./realistic-black-red-bodysuit.vrm" },
+  { id: "realPinkLace", label: "Real: Pink Lace Dress", file: "./realistic-pink-lace-trim-cocktail-dress.vrm" },
+  { id: "realStrapless",label: "Real: Strapless Dress", file: "./realistic-strapless-cocktail-dress.vrm" },
+];
 const ANI_OUTFITS = [
-  { id: "blackDress",   label: "Black Lace Dress",    file: "./outfits/ani-starter.vrm" },
-  { id: "redSatin",     label: "Red Satin Two-Piece", file: "./outfits/red-lingerie.vrm" },
-  { id: "oversizedTee", label: "Oversized Tee",       file: "./outfits/oversized-tee.vrm" },
-  { id: "aniBikini",    label: "Goth-Cute Bikini",    file: "./outfits/ani-bikini.vrm" },
+  { id: "blackDress",   label: "Midnight Black Dress",  file: "./Ani%20-%2003%20-%20Midnight%20Black%20Dress.vrm" },
+  { id: "redSatin",     label: "Red Fitted Mini",       file: "./Ani%20-%2009%20-%20Red%20Fitted%20Mini%20Dress.vrm" },
+  { id: "oversizedTee", label: "Black Strapless Mini",  file: "./Ani%20-%2011%20-%20Black%20Strapless%20Mini%20Dress.vrm" },
+  { id: "aniBikini",    label: "Red Bandeau Bikini",    file: "./Ani%20-%2015%20-%20Red%20Bandeau%20Bikini%20Set.vrm" },
+  ...REALISTIC_OUTFITS,
 ];
 const NORA_OUTFITS = [
-  { id: "cozyHoodie",  label: "Cozy Gray Hoodie",      file: "./outfits/nora-starter.vrm" },
-  { id: "emeraldSlip", label: "Emerald Satin Slip",    file: "./outfits/emerald-slip.vrm" },
-  { id: "silkLounge",  label: "Silk Lounge Two-Piece", file: "./outfits/silk-lounge.vrm" },
-  { id: "noraBikini",  label: "Gold-Trim Bikini",      file: "./outfits/nora-bikini.vrm" },
+  { id: "cozyHoodie",   label: "Classic Black Dress",    file: "./Nora%20-%2004%20-%20Classic%20Black%20Dress.vrm" },
+  { id: "emeraldSlip",  label: "Emerald Strapless Mini", file: "./Nora%20-%2009%20-%20Emerald%20Strapless%20Mini%20Dress.vrm" },
+  { id: "silkLounge",   label: "Lavender Lounge Set",    file: "./Nora%20-%2011%20-%20Lavender%20Lounge%20Set.vrm" },
+  { id: "noraBikini",   label: "Teal Bandeau Bikini",    file: "./Nora%20-%2013%20-%20Teal%20Bandeau%20Bikini%20Set.vrm" },
+  ...REALISTIC_OUTFITS,
 ];
 // Optional extra hosted files for the first slot (checked after the starter files)
-const FIRST_SLOT_ALT = { ani: "./outfits/black-dress.vrm", nora: "./outfits/cozy-hoodie.vrm" };
+const FIRST_SLOT_ALT = { ani: "./outfits/ani-starter.vrm", nora: "./outfits/nora-starter.vrm" };
 
 const $ = (id) => document.getElementById(id);
 const canvas = $("stage");
@@ -1302,11 +1311,27 @@ refreshModelVisibility() {
 
 setOutfit(i, announce = true) {
   this.currentOutfit = (i + this.OUTFITS.length) % this.OUTFITS.length;
+  const o = this.OUTFITS[this.currentOutfit];
   this.refreshModelVisibility();
   updateOutfitUI();
+  if (!this.vrmSlots[this.currentOutfit] && o.file && /^https?:$/.test(location.protocol)) {
+    const slotIdx = this.currentOutfit;
+    if (!this._loadingSlots) this._loadingSlots = new Set();
+    if (!this._loadingSlots.has(slotIdx)) {
+      this._loadingSlots.add(slotIdx);
+      toast("Loading " + o.label + "…");
+      tryLoad(this, o.file, slotIdx).then((ok) => {
+        this._loadingSlots.delete(slotIdx);
+        this.refreshModelVisibility();
+        refreshPanelUI();
+        if (ok) toast("Loaded " + o.label + "!");
+      });
+    }
+  }
   if (announce) {
-    this.say(pick(this.LINES.outfit[this.OUTFITS[this.currentOutfit].id]));
-    this.playAudio(this.OUTFITS[this.currentOutfit].id);
+    const pool = this.LINES.outfit[o.id] || this.LINES.outfit[this.OUTFITS[0].id];
+    if (pool) this.say(pick(pool));
+    this.playAudio(o.id);
   }
 }
 
@@ -2698,7 +2723,6 @@ async function autoloadAll() {
   await Promise.all([ani, nora].map(async (g) => {
     let ok = await tryLoad(g, g.OUTFITS[0].file, 0);
     if (!ok) ok = await tryLoad(g, FIRST_SLOT_ALT[g.id], 0);
-    await Promise.all(g.OUTFITS.slice(1).map((o, i) => tryLoad(g, o.file, i + 1)));
   }));
   refreshPanelUI();
 }
