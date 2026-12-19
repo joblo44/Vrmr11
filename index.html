@@ -184,6 +184,7 @@
   </div>
   <div class="grid" style="margin-top:6px">
     <button class="b on" id="aliveBtn">Breathing &amp; Blinking: On</button>
+    <button class="b" id="faceBtn">Face: Auto</button>
   </div>
   <p class="hint" id="physicsStatus">Spring physics tunes hair, pigtails, skirts and ribbons on every loaded VRM. Breathing and blinking keep both girls alive.</p>
 
@@ -207,6 +208,9 @@
     <button class="b" data-pose="catcow">🐈 Cat-Cow</button>
     <button class="b" data-pose="downdog">🐕 Downward Dog</button>
     <button class="b" data-pose="savasana">🌙 Back Lounge</button>
+    <button class="b" data-pose="backrub">💆 Backrub</button>
+    <button class="b" data-pose="sidesleep">😴 Side Sleep</button>
+    <button class="b" data-pose="backsleep">💤 Back Sleep</button>
   </div>
 
   <h2>Everyday Fun</h2>
@@ -297,6 +301,7 @@ import { VRMLoaderPlugin, VRMUtils, VRMSpringBoneCollider, VRMSpringBoneCollider
 
 const D = THREE.MathUtils.degToRad;
 const clamp = THREE.MathUtils.clamp;
+const _qRoll = new THREE.Quaternion(), _axisZ = new THREE.Vector3(0, 0, 1);
 const _qTurn = new THREE.Quaternion(), _qTilt = new THREE.Quaternion();
 const _axisY = new THREE.Vector3(0, 1, 0), _axisX = new THREE.Vector3(1, 0, 0);
 const lerp = THREE.MathUtils.lerp;
@@ -310,12 +315,15 @@ const ANI_LINES = {
   idle: ["Just standing here thinking about you~", "Like what you see, mister?", "Come sit with me for a bit?", "You're staring again~ I don't mind.", "Un bébé phoque m'a poussée!"],
   sit: ["Ahh, that's comfy. Pull up a seat next to me?", "Sit with me? I'll save you the cozy spot.", "Mm, floor picnic date when?"],
   back: ["The ceiling looks nicer when you're here~", "Don't just stand there, come keep me company!", "Lazy day vibes. Join me?"],
-  cobra: ["Cobra stretch~ chest open, shoulders soft.", "Mmm, this lounge stretch feels so nice."],
-  catcow: ["Cat-cow time! Breathe in, breathe out~", "Slow stretches are the best stretches."],
-  downdog: ["Downward dog! Heels reaching for the floor~", "Stretch it out with me?"],
-  savasana: ["Savasana... just resting and breathing.", "Shh, quiet lounge time."],
+  cobra: ["Cobra stretch~ chest open, shoulders soft.", "Mmm, this lounge stretch feels so nice.", "Yoga time, babe~ Watch how flexible I am!", "Breathe in... ahh, that's the stretch~"],
+  catcow: ["Cat-cow time! Breathe in, breathe out~", "Slow stretches are the best stretches.", "Kitty stretch~ Meow! Hehe, did I do it right?", "Arch, round, breathe~ Flow with me, babe!"],
+  downdog: ["Downward dog! Heels reaching for the floor~", "Stretch it out with me?", "Downward dog~ No peeking from behind, mister!", "Woo, feeling the stretch! Yoga queen coming through~"],
+  savasana: ["Savasana... just resting and breathing.", "Shh, quiet lounge time.", "Back lounge~ Lie down next to me and just breathe?", "Ahh... melting into the floor. So peaceful~"],
+  backrub: ["Ready for my backrub, babe~", "Come rub my shoulders~", "Mmm, a cozy back rub sounds perfect~", "My back's all relaxed and ready~ Rub gently, okay?"],
+  sidesleep: ["Mmm… five more minutes~", "Stay close while I nap~", "Curling up for a little nap~", "Shh... sleepy side-snooze time. Stay close?"],
+  backsleep: ["So cozy… nighty night~", "Mmh… don't go anywhere~", "Just resting my eyes for a bit~", "Mmm... so peaceful. Wake me with a kiss?"],
   belly: ["Chin in my hands, kicking my feet, thinking about you~", "Tell me something fun!", "Hehe, comfy down here."],
-  dance: ["Dance with me, babe!", "Watch my moves~", "Okay okay, don't laugh if I mess up!"],
+  dance: ["Dance with me, babe!", "Watch my moves~", "Okay okay, don't laugh if I mess up!", "Turn up the music, it's dance time!", "Pigtails ready, let's gooo~"],
   walk: ["Just taking a little stroll around~", "La la la~", "Catch me if you can!"],
   kneel: ["Hi hi~ I'm all ears.", "Down here! Hehe.", "Tell me about your day?"],
   hairFlip: ["Hehe, is my hair okay?~ *tucks it behind her ear*", "*brushes her hair back* Do I look cute?", "Just fixing my hair for you~"],
@@ -352,12 +360,15 @@ const NORA_LINES = {
   idle: ["So... how's your day going? And don't say 'fine.'", "I'm just standing here, casually being delightful.", "Go on, ask me something. I might even answer honestly.", "Is it weird that this room feels kind of cozy already?"],
   sit: ["Ah, much better. Pull up a spot, the floor's surprisingly comfy.", "Sitting is an underrated hobby, honestly.", "Okay, now I'm in full hangout mode."],
   back: ["Cloud watching, but indoors. Very efficient.", "The ceiling is... yep, still a ceiling.", "Don't mind me, just recharging."],
-  cobra: ["Cobra pose. Gentle stretch, nice and easy.", "Propped up and comfy."],
-  catcow: ["Cat-cow stretch, slow and steady.", "Arch, round, breathe."],
-  downdog: ["Downward dog stretch!", "Okay, stretching now."],
-  savasana: ["Resting quietly. Savasana.", "Just breathing and relaxing."],
+  cobra: ["Cobra pose. Gentle stretch, nice and easy.", "Propped up and comfy.", "Cobra lounge. Namaste, or whatever the cool kids say.", "Ahh, my back needed this."],
+  catcow: ["Cat-cow stretch, slow and steady.", "Arch, round, breathe.", "Cat-cow time. Meow. There, I did the cat part.", "Slow flow, zero stress. Join in?"],
+  downdog: ["Downward dog stretch!", "Okay, stretching now.", "Downward dog. Very dignified, I know.", "Stretch check: yes, I still got it."],
+  savasana: ["Resting quietly. Savasana.", "Just breathing and relaxing.", "Back lounge mode. Do not disturb unless it's snacks.", "Ahh, horizontal and happy."],
+  backrub: ["Ooh, back rub time? Okay, I'm not saying no.", "Shoulders are officially ready for a rub.", "Lying down for a back rub. Go easy on the shoulders.", "All relaxed. Back rubs are an art, you know."],
+  sidesleep: ["Mmm… five more minutes.", "Side-sleeping. Don't mind me, just napping.", "Curled up and cozy. Five more minutes.", "Stay close, I'm taking a little nap."],
+  backsleep: ["So cozy… nighty night.", "Mmh… don't go anywhere, okay?", "Resting on my back. Very peaceful.", "Eyes closed, breathing slow. Wake me if there's cake."],
   belly: ["Chin in hands, ready for story time.", "Tell me something funny, I dare you.", "Comfy down here. Five stars, would lie again."],
-  dance: ["Okay, nobody judge my dance moves!", "I'm calling this the 'Nora Shuffle.'", "Dancing like nobody's watching... except you."],
+  dance: ["Okay, nobody judge my dance moves!", "I'm calling this the 'Nora Shuffle.'", "Dancing like nobody's watching... except you.", "Alright, dance floor's open!"],
   walk: ["Just taking a little stroll around~", "Casual walk, very mysterious.", "Look at me, getting my steps in!"],
   kneel: ["Hey, down here! I'm all ears.", "Kneeling for dramatic effect, obviously.", "So, what's the gossip?"],
   hairFlip: ["*tucks hair behind her ear* What? Nothing.", "Hmm, hair check~", "*flips her hair* Okay, continue."],
@@ -389,6 +400,53 @@ const NORA_LINES = {
   },
   vrmLoaded: ["Ooh, new look loaded! What do you think?", "Ta-da, fresh model! Do you like it?"],
 };
+
+// Pose-specific touch dialogue: when a girl is touched while in one of these poses (or doing a
+// dance / tease action or duo moment), she answers with lines that match what she's doing.
+// Per zone where it helps (backrub back/shoulders/waist), otherwise a shared pool for the pose.
+const ANI_POSE_TOUCH = {
+  backrub: {
+    touchWaist: ["Mmm, that feels so good~", "Oh yeah, right there~", "A little harder~", "That's the spot~", "Don't stop, babe~", "You've got magic hands~"],
+    touchHands: ["Mmm, my shoulders needed that~", "Oh yeah, right there~", "A little harder on my shoulders~", "You've got magic hands~"],
+    default: ["Mmm, that feels so good~", "Don't stop, babe~", "Keep rubbing, I'm melting~", "That's the spot~"],
+  },
+  sidesleep: { default: ["Mmm… five more minutes~", "Stay close while I nap~", "Mmh… don't go anywhere~", "So cozy… nighty night~", "*sleepy mumble* ...love you, babe~"] },
+  backsleep: { default: ["Mmm… five more minutes~", "So cozy… nighty night~", "Mmh… don't go anywhere~", "Stay close while I nap~", "*soft sleepy sigh* ...so comfy~"] },
+  cobra: { default: ["Mmm, nice, keep the stretch going~", "Hehe, gentle please, I'm mid-stretch!", "Feel that? Total zen, babe~"] },
+  catcow: { default: ["Hehe, careful, I'm flowing here!", "Ooh, that helps my back loosen up~", "Breathe with me, babe~"] },
+  downdog: { default: ["Eep! Hehe, no tickling the downward dog!", "Hehe, are you checking my form, mister?~", "Careful, I'll topple over! Hehe~"] },
+  savasana: { default: ["Shh... I'm lounging~", "Mmm, that was gentle. Thank you~", "Stay and rest with me?~"] },
+  dance: { default: ["Hehe, dance with me!", "Ooh, you like my moves?~", "Keep the beat going, babe!", "Woo! Don't stop the music~"] },
+  slowTease: { default: ["Mmm, slow and sweet~", "Hehe, like the slow dance, mister?~", "Don't stop swaying with me~", "Just feel the music, babe~"] },
+  flirtPose: { default: ["Hehe, caught you looking~", "Like what you see, mister? *winks*", "Ooh, cheeky! I like it~"] },
+};
+const NORA_POSE_TOUCH = {
+  backrub: {
+    touchWaist: ["Mmm, that feels so good~", "Oh yeah, right there~", "A little harder~", "That's the spot~", "Don't stop, you've got magic hands~", "Okay, you're officially hired as my back-rubber."],
+    touchHands: ["Mmm, right on the shoulders. Perfect.", "Oh yeah, right there~", "A little harder on the shoulders~", "You've got magic hands~"],
+    default: ["Mmm, that feels so good~", "Don't stop, that's really nice~", "That's the spot~", "Okay, I'm officially relaxed."],
+  },
+  sidesleep: { default: ["Mmm… five more minutes.", "Stay close while I nap~", "Mmh… don't go anywhere.", "So cozy… nighty night.", "*sleepy mumble* ...is it morning yet?"] },
+  backsleep: { default: ["Mmm… five more minutes.", "So cozy… nighty night.", "Mmh… don't go anywhere.", "Stay close while I nap~", "*soft sleepy sigh* ...still napping."] },
+  cobra: { default: ["Hehe, careful, I'm stretching here.", "Ooh, nice, that actually helps.", "Zen mode. Please do not disturb the cobra."] },
+  catcow: { default: ["Hey, I'm mid cat-cow! Hehe.", "Ooh, that loosens things up.", "Breathe in, breathe out. Join me?"] },
+  downdog: { default: ["Whoa! Hehe, careful, I'm upside down-ish!", "No poking the downward dog!", "Okay, that tickled. Rude, but funny."] },
+  savasana: { default: ["Shh... lounging in progress.", "Mmm, gentle. Appreciated.", "Lie down and relax with me?"] },
+  dance: { default: ["Hehe, you like the Nora Shuffle?", "Dance with me, come on!", "Okay, now we're vibing!", "Don't stop the music!"] },
+  slowTease: { default: ["Ooh, slow and sweet. I like it.", "Hehe, enjoying the slow dance?", "Keep swaying, this is nice.", "Just go with the music~"] },
+  flirtPose: { default: ["Caught you looking, huh?", "Well? Impressed?", "Hehe, cheeky. I'll allow it."] },
+};
+function poseTouchPool(g, zone, duoCtx) {
+  let key = null;
+  if (duoCtx === "slowTease") key = "slowTease";
+  else if (duoCtx === "syncDance") key = "dance";
+  else if (g.action && g.action.name === "flirtPose") key = "flirtPose";
+  else key = g.currentPose;
+  const table = (g.id === "nora" ? NORA_POSE_TOUCH : ANI_POSE_TOUCH)[key];
+  if (!table) return null;
+  const pool = table[zone] || table.default;
+  return (pool && pool.length) ? pool : null;
+}
 
 // Playful cross-reactions: when one girl is touched in Duo mode, the other sometimes chimes in.
 const CROSS = {
@@ -1156,6 +1214,8 @@ ctx._applyVis = function (ctx) {
  *  hipsY:   vertical offset of the hips (m)
  * ========================================================================== */
 const ARM_DOWN_L = [0, 0, -74], ARM_DOWN_R = [0, 0, 74];
+const COZY_POSES = new Set(["backrub", "sidesleep", "backsleep"]);
+const LYING_POSES = new Set(["back", "belly", "cobra", "savasana", "backrub", "sidesleep", "backsleep"]);
 const POSES = {
   idle: {
     bones: {
@@ -1255,6 +1315,40 @@ const POSES = {
       leftUpperLeg: [0, 0, -5], rightUpperLeg: [0, 0, 5],
       leftLowerLeg: [0, 0, 0], rightLowerLeg: [0, 0, 0],
       leftFoot: [20, 0, -8], rightFoot: [20, 0, 8],
+    },
+  },
+  // ---- cozy rest poses (user request: backrub, side sleep, back sleep) ----
+  backrub: {
+    root: { tilt: 90, lift: 0.15, shift: -0.95 },
+    bones: {
+      spine: [-2, 0, 0], chest: [-5, 0, 0], neck: [30, 0, 0], head: [20, 52, 6],
+      leftUpperArm: [-12, -38, -66], rightUpperArm: [-12, 38, 66],
+      leftLowerArm: [-28, -118, 0], rightLowerArm: [-28, 118, 0],
+      leftHand: [0, -10, 0], rightHand: [0, 10, 0],
+      leftUpperLeg: [-15, 0, -4], rightUpperLeg: [-15, 0, 6],
+      leftLowerLeg: [6, 0, 0], rightLowerLeg: [14, 0, 0],
+      leftFoot: [28, 0, 0], rightFoot: [14, 0, 0],
+    },
+  },
+  sidesleep: {
+    root: { roll: 88, lift: 0.08, shift: -0.35, shiftX: 0.55 },
+    bones: {
+      spine: [8, 0, 0], chest: [6, 0, 0], neck: [6, 0, 0], head: [6, 4, 2],
+      leftUpperLeg: [-78, 0, -4], rightUpperLeg: [-86, 4, 3],
+      leftLowerLeg: [104, 0, 0], rightLowerLeg: [112, 0, 0],
+      leftFoot: [24, 0, 0], rightFoot: [24, 0, 0],
+      leftUpperArm: [-46, -10, -62], leftLowerArm: [-14, -104, 0], leftHand: [0, -8, 0],
+      rightUpperArm: [-34, 8, 70], rightLowerArm: [-8, 118, 0], rightHand: [0, 6, 0],
+    },
+  },
+  backsleep: {
+    root: { tilt: -90, lift: 0.11, shift: -0.2 },
+    bones: {
+      spine: [0, 0, 0], chest: [0, 0, 0], neck: [6, 12, 5], head: [4, 30, 10],
+      leftUpperArm: [0, 0, 5], leftLowerArm: [0, 0, 100], leftHand: [0, 0, -15],
+      rightUpperArm: [-20, -30, 40], rightLowerArm: [0, 0, 110], rightHand: [0, 10, 0],
+      leftUpperLeg: [-25, 0, -8], leftLowerLeg: [55, 0, 0], leftFoot: [25, 0, -10],
+      rightUpperLeg: [0, 0, 7], rightLowerLeg: [8, 0, 0], rightFoot: [16, 0, 12],
     },
   },
   kneel: {
@@ -1440,105 +1534,92 @@ setOutfit(i, announce = true) {
  *  Pose runtime: compute targets each frame, then damp this.current -> this.target
  * ========================================================================== */
 blankState() {
-  const s = { bones: {}, hipsY: 0, tilt: 0, lift: 0, shift: 0, turn: 0 };
+  const s = { bones: {}, hipsX: 0, hipsY: 0, hipsZ: 0, tilt: 0, roll: 0, lift: 0, shift: 0, turn: 0 };
   BONES.forEach(n => s.bones[n] = { x: 0, y: 0, z: 0 });
   return s;
 }
 
 setPoseTargets(t) {
-  // reset
   BONES.forEach(n => { const b = this.target.bones[n]; b.x = b.y = b.z = 0; });
-  this.target.hipsY = 0; this.target.tilt = 0; this.target.lift = 0; this.target.shift = 0; this.target.turn = 0;
+  this.target.hipsX = 0; this.target.hipsY = 0; this.target.hipsZ = 0;
+  this.target.tilt = 0; this.target.roll = 0; this.target.lift = 0; this.target.shift = 0; this.target.shiftX = 0; this.target.turn = 0;
 
+  const seed = this.id === "nora" ? 2.1 : 0.0;
   const P = POSES[this.currentPose];
-  for (const n in P.bones) {
-    const [x, y, z] = P.bones[n];
-    this.target.bones[n].x = D(x); this.target.bones[n].y = D(y); this.target.bones[n].z = D(z);
+  const isSplinePose = (this.currentPose === "idle" || this.currentPose === "sit" || this.currentPose === "dance" || this.currentPose === "walk");
+
+  if (isSplinePose) {
+    if (this.currentPose === "walk" && this.walk.state === "walking") {
+      evalClipInto(ANIM_CLIPS.walk, this.walk.phase / (Math.PI * 2), this.target, 1);
+    } else if (this.currentPose === "walk" || this.currentPose === "idle") {
+      evalClipInto(ANIM_CLIPS.idle, (t + seed) / ANIM_CLIPS.idle.dur, this.target, 1);
+    } else if (this.currentPose === "dance") {
+      const off = (typeof duo !== "undefined" && duo.name === "syncDance") ? 0 : seed * 0.15;
+      evalClipInto(ANIM_CLIPS.dance, (t + off) / ANIM_CLIPS.dance.dur, this.target, 1);
+    } else if (this.currentPose === "sit") {
+      evalClipInto(ANIM_CLIPS.sit, (t + seed) / ANIM_CLIPS.sit.dur, this.target, 1);
+    }
+  } else {
+    // Preserve all 4 yoga poses (cobra, catcow, downdog, savasana) + floor poses intact
+    for (const n in P.bones) {
+      const [x, y, z] = P.bones[n];
+      this.target.bones[n].x = D(x); this.target.bones[n].y = D(y); this.target.bones[n].z = D(z);
+    }
+    this.target.hipsY = P.hipsY || 0;
+    if (P.root) { this.target.tilt = D(P.root.tilt || 0); this.target.roll = D(P.root.roll || 0); this.target.lift = P.root.lift; this.target.shift = P.root.shift || 0; this.target.shiftX = P.root.shiftX || 0; this.target.turn = D(P.root.turn || 0); }
+    const add0 = (n, x = 0, y = 0, z = 0) => { const b = this.target.bones[n]; b.x += D(x); b.y += D(y); b.z += D(z); };
+    if (this.currentPose === "back") {
+      add0("head", 0, Math.sin(t * 0.5) * 6, 4 + Math.sin(t * 0.6) * 2.5);
+      add0("rightFoot", Math.sin(t * 1.1) * 6);
+    } else if (this.currentPose === "belly") {
+      const k = t * 2.8;
+      add0("leftLowerLeg", Math.sin(k) * 14);
+      add0("rightLowerLeg", Math.sin(k + Math.PI) * 14);
+      add0("head", 0, Math.sin(t * 0.6) * 6, Math.sin(t * 0.8) * 4);
+    } else if (this.currentPose === "backrub") {
+      add0("chest", Math.sin(t * 0.95) * 0.8);
+      add0("rightFoot", Math.sin(t * 0.7) * 3);
+    } else if (this.currentPose === "sidesleep" || this.currentPose === "backsleep") {
+      add0("chest", Math.sin(t * 0.9) * 0.6);
+    } else if (this.currentPose === "kneel") {
+      add0("head", 0, Math.sin(t * 0.5) * 5, Math.sin(t * 0.7) * 2.5);
+    }
   }
-  this.target.hipsY = P.hipsY || 0;
-  if (P.root) { this.target.tilt = D(P.root.tilt); this.target.lift = P.root.lift; this.target.shift = P.root.shift || 0; this.target.turn = D(P.root.turn || 0); }
 
   const add = (n, x = 0, y = 0, z = 0) => { const b = this.target.bones[n]; b.x += D(x); b.y += D(y); b.z += D(z); };
 
-  // ---------- procedural loops per pose ----------
-  const breath = realism.alive ? Math.sin(t * 1.7) : 0;
-  add("chest", breath * 1.2, 0, 0);
-  add("spine", breath * 0.6, 0, 0);
-  add("leftShoulder", 0, 0, breath * 0.9);
-  add("rightShoulder", 0, 0, -breath * 0.9);
-
-  if (this.currentPose === "idle") {
-    const sway = Math.sin(t * 0.8);
-    add("hips", 0, sway * 3, sway * 2.2);
-    add("spine", 0, -sway * 1.5, -sway * 1.2);
-    add("head", Math.sin(t * 0.6) * 2, Math.sin(t * 0.45) * 6, Math.sin(t * 0.5) * 4);
-    add("leftUpperArm", Math.sin(t * 1.7) * 1.5, 0, Math.sin(t * 0.8) * 1.5);
-    add("rightUpperArm", Math.sin(t * 1.7 + 1) * 1.5, 0, -Math.sin(t * 0.8) * 1.5);
-  } else if (this.currentPose === "sit") {
-    add("head", 0, Math.sin(t * 0.5) * 7, Math.sin(t * 0.7) * 3);
-    add("leftFoot", Math.sin(t * 1.3) * 6);
-    add("rightFoot", Math.sin(t * 1.3 + 1.4) * 6);
-    add("spine", 0, Math.sin(t * 0.4) * 2, 0);
-  } else if (this.currentPose === "back") {
-    add("head", 0, Math.sin(t * 0.5) * 8, 4 + Math.sin(t * 0.6) * 3);
-    add("rightFoot", Math.sin(t * 1.1) * 8);
-    add("leftLowerArm", Math.sin(t * 1.7) * 2);
-  } else if (this.currentPose === "belly") {
-    const k = t * 3.2;
-    add("leftLowerLeg", Math.sin(k) * 18);
-    add("rightLowerLeg", Math.sin(k + Math.PI) * 18);
-    add("leftFoot", Math.sin(k + 0.6) * 10);
-    add("rightFoot", Math.sin(k + Math.PI + 0.6) * 10);
-    add("head", 0, Math.sin(t * 0.6) * 8, Math.sin(t * 0.8) * 5);
-    add("leftLowerLeg", 0, Math.sin(k) * 4);
-  } else if (this.currentPose === "dance") {
-    const w = t * 5.2;
-    add("hips", 0, Math.sin(w * 0.5) * 10, Math.sin(w) * 9);
-    add("spine", 0, -Math.sin(w * 0.5) * 5, -Math.sin(w) * 4);
-    add("chest", Math.sin(w) * 3, 0, 0);
-    add("head", Math.sin(w) * 4, Math.sin(w * 0.5) * 8, -Math.sin(w) * 6);
-    add("leftUpperArm", 0, 0, Math.sin(w) * 22);
-    add("rightUpperArm", 0, 0, Math.sin(w + Math.PI) * 22);
-    add("leftLowerArm", 0, Math.sin(w + 0.8) * 18, Math.sin(w) * 10);
-    add("rightLowerArm", 0, -Math.sin(w + 0.8 + Math.PI) * 18, -Math.sin(w + Math.PI) * 10);
-    add("leftUpperLeg", -Math.max(0, Math.sin(w)) * 8, 0, 0);
-    add("rightUpperLeg", -Math.max(0, -Math.sin(w)) * 8, 0, 0);
-    add("leftLowerLeg", Math.max(0, Math.sin(w)) * 14);
-    add("rightLowerLeg", Math.max(0, -Math.sin(w)) * 14);
-    this.target.hipsY += Math.abs(Math.sin(w)) * 0.025 - 0.01;
-  } else if (this.currentPose === "walk") {
-    if (this.walk.state === "walking") {
-      const w = this.walk.phase;
-      add("leftUpperLeg", -Math.sin(w) * 24);
-      add("rightUpperLeg", Math.sin(w) * 24);
-      add("leftLowerLeg", Math.max(0, -Math.cos(w)) * 32 + 4);
-      add("rightLowerLeg", Math.max(0, Math.cos(w)) * 32 + 4);
-      add("leftUpperArm", Math.sin(w) * 18);
-      add("rightUpperArm", Math.sin(w) * 18);
-      add("hips", 0, Math.sin(w) * 5, Math.sin(w) * 2);
-      this.target.hipsY += Math.abs(Math.cos(w)) * 0.018;
-    } else {
-      add("hips", 0, Math.sin(t * 0.8) * 2, Math.sin(t * 0.8) * 2);
-      add("head", 0, 0, 6 + Math.sin(t * 0.6) * 3);
-    }
-  } else if (this.currentPose === "kneel") {
-    add("head", 0, Math.sin(t * 0.5) * 6, Math.sin(t * 0.7) * 3);
-    add("chest", 0, 0, Math.sin(t * 0.9) * 1.5);
+  if (realism.alive) {
+    const cozy = this.currentPose === "backrub" || this.currentPose === "sidesleep" || this.currentPose === "backsleep";
+    const br = Math.sin(t * (cozy ? 0.95 : 1.55) + seed);
+    const breath = Math.sign(br) * Math.pow(Math.abs(br), 0.82);
+    const bAmp = cozy ? 1.35 : 1;
+    add("chest", breath * 1.3 * bAmp, 0, 0);
+    add("spine", breath * 0.6 * bAmp, 0, 0);
+    add("leftShoulder", -breath * 0.4 * bAmp, 0, breath * 0.8 * bAmp);
+    add("rightShoulder", -breath * 0.4 * bAmp, 0, -breath * 0.8 * bAmp);
   }
 
-  // ---------- one-shot actions (overlay) ----------
   if (this.action) this.applyAction(this.action, t);
+  if (this.reaction) {
+    if (COZY_POSES.has(this.currentPose)) {
+      // lying cozy poses: keep the pose intact, only a soft contented sigh/settle
+      const r = this.reaction, pr = (clock.elapsedTime - r.start) / REACT_DUR;
+      if (pr >= 1) { this.reaction = null; this.blushLevel.target = 0; }
+      else {
+        const e = this.envelope(pr, 0.2, 0.65);
+        const cozyTouch = r.name === "touchWaist" || r.name === "touchLegs" || r.name === "tapBody" || r.name === "flirt";
+        const amp = (this.currentPose === "backrub" && cozyTouch) ? 1.0 : 0.6;
+        this.target.bones.chest.x += D(-2.2 * amp) * e;
+        this.target.bones.spine.x += D(-1.0 * amp) * e;
+        this.blushLevel.target = 0.45 * e;
+      }
+    } else this.applyReaction(this.reaction, t);
+  }
 
-  // ---------- reactions (overlay) ----------
-  if (this.reaction) this.applyReaction(this.reaction, t);
+  const partnerFocus = typeof duo !== "undefined" && (duo.name === "hug" || duo.name === "sweetKiss");
+  const sleeping = this.currentPose === "sidesleep" || this.currentPose === "backsleep";
+  if (!partnerFocus && !sleeping) this.applyLookAt();
 
-  // ---------- gentle look toward the viewer ----------
-  this.applyLookAt();
-
-  // ---------- human motion layer ----------
-  this.applyHumanMotion(t);
-
-  // ---------- duo choreography overlay ----------
   if (this.duoOverlay) this.duoOverlay(t);
 }
 
@@ -1550,54 +1631,18 @@ envelope(p, inEnd = 0.2, outStart = 0.8) {
 }
 
 applyAction(a, t) {
-  const dur = ACTION_DUR[a.name];
+  const clip = ANIM_CLIPS[a.name];
+  const dur = (clip && clip.dur) || ACTION_DUR[a.name] || 3.0;
   const p = (t - a.start) / dur;
   if (p >= 1) { this.action = null; return; }
-  const e = this.envelope(p);
-  const add = (n, x = 0, y = 0, z = 0, k = e) => { const b = this.target.bones[n]; b.x += D(x) * k; b.y += D(y) * k; b.z += D(z) * k; };
-  const lying = this.currentPose === "back" || this.currentPose === "belly";
-  switch (a.name) {
-    case "stretch": {
-      if (!lying) {
-        // arms up overhead (from wherever they are, blend toward up)
-        this.blendArm("leftUpperArm", [0, 0, 158], e);
-        this.blendArm("rightUpperArm", [0, 0, -158], e);
-        this.blendArm("leftLowerArm", [0, 0, 8], e);
-        this.blendArm("rightLowerArm", [0, 0, -8], e);
-        add("spine", -6); add("chest", -8); add("head", -12);
-        this.target.hipsY += 0.03 * e;
-        add("leftUpperLeg", 0, 0, -3); add("rightUpperLeg", 0, 0, 3);
-      } else {
-        this.blendArm("leftUpperArm", [0, 0, 150], e);
-        this.blendArm("rightUpperArm", [0, 0, -150], e);
-        add("spine", -6);
-      }
-      break;
-    }
-    case "wave": {
-      this.blendArm("rightUpperArm", [0, 0, -32], e);
-      this.blendArm("rightLowerArm", [0, 0, -70 + Math.sin((t - a.start) * 11) * 22], e);
-      add("head", 0, 0, -8);
-      break;
-    }
-    case "kiss": {
-      // hand to lips, then blow outward
-      const toLips = p < 0.5 ? smooth(p / 0.3) : smooth(1 - (p - 0.5) / 0.3);
-      const outward = p >= 0.5 ? smooth((p - 0.5) / 0.25) * (p < 0.8 ? 1 : smooth(1 - (p - 0.8) / 0.2)) : 0;
-      this.blendArm("rightUpperArm", [-35, 0, -38], toLips);
-      this.blendArm("rightLowerArm", [-20, 95, -60], toLips);
-      this.blendArm("rightUpperArm", [-78, 0, -22], outward);
-      this.blendArm("rightLowerArm", [0, 10, -8], outward);
-      add("head", 6 * toLips, 0, -6 * toLips);
-      add("head", -4 * outward);
-      if (p > 0.52 && p < 0.6 && !a.kissed) { a.kissed = true; this.hearts(5); }
-      break;
-    }
-    case "spin": {
-      // handled in this.mover rotation; arms out a little for flair
-      if (!lying) { add("leftUpperArm", 0, 0, 25); add("rightUpperArm", 0, 0, -25); }
-      break;
-    }
+  const e = this.envelope(p, 0.14, 0.84);
+  const lying = LYING_POSES.has(this.currentPose);
+  if (clip && !lying) {
+    evalClipInto(clip, p, this.target, e);
+    if (a.name === "kiss" && p > 0.52 && p < 0.65 && !a.kissed) { a.kissed = true; this.hearts(5); }
+  } else if (a.name === "spin" && !lying) {
+    const add = (n, x = 0, y = 0, z = 0) => { const b = this.target.bones[n]; b.x += D(x) * e; b.y += D(y) * e; b.z += D(z) * e; };
+    add("leftUpperArm", 0, 0, 28); add("rightUpperArm", 0, 0, -28);
   }
 }
 blendArm(n, deg, k) {
@@ -1693,10 +1738,12 @@ showTouchBadge(zone) {
   clearTimeout(touchBadgeTimer);
   touchBadgeTimer = setTimeout(() => b.classList.remove("flash"), 1800);
 }
-touchZone(zone, side = null) {
+touchZone(zone, side = null, duoCtx = null) {
   if (!TOUCH_ZONES[zone]) return;
   this.reaction = { name: zone, start: clock.elapsedTime, side };
-  this.say(pick(this.LINES[zone]), 4200, zone);
+  const posePool = poseTouchPool(this, zone, duoCtx);
+  this.say(pick(posePool || this.LINES[zone]), 4200, zone);
+  if (window.DUO_APP) window.DUO_APP.lastTouchLine = { who: this.id, zone, pose: duoCtx || (this.action && this.action.name === "flirtPose" ? "flirtPose" : this.currentPose), poseSpecific: !!posePool };
   // zone clip first, then legacy tap clips as fallback
   if (this.resolveAudio(zone)) this.playAudio(zone);
   else this.playAudio(zone === "touchHead" || zone === "touchFace" ? "tapHead" : "tapBody");
@@ -1727,7 +1774,7 @@ applyLookAt() {
   const yaw = Math.atan2(dx, dz);
   const pitch = Math.atan2(dy, Math.hypot(dx, dz));
   if (Math.abs(yaw) > 2.2) return; // viewer behind: don't twist
-  const w = this.currentPose === "dance" ? 0.25 : 0.6;
+  const w = (this.reaction && this.reaction.name === "touchHands") ? 0.88 : (this.currentPose === "dance" ? 0.35 : 0.62);
   this.target.bones.head.y += clamp(yaw, -0.7, 0.7) * w;
   this.target.bones.neck.y += clamp(yaw, -0.7, 0.7) * w * 0.3;
   this.target.bones.head.x -= clamp(pitch, -0.45, 0.45) * w * 0.7;
@@ -1746,47 +1793,78 @@ dampAngle(a, b, lambda, dt) {
 }
 updatePose(t, dt) {
   this.setPoseTargets(t);
-  const lambda = 7.5;
-  const k = 1 - Math.exp(-lambda * dt);
-  for (const n of BONES) {
-    const c = this.current.bones[n], g = this.target.bones[n];
-    c.x = this.dampAngle(c.x, g.x, lambda, dt);
-    c.y = this.dampAngle(c.y, g.y, lambda, dt);
-    c.z = this.dampAngle(c.z, g.z, lambda, dt);
+  if (!this._qCur) {
+    this._qCur = {}; this._qFrom = {}; this._qTmp = new THREE.Quaternion(); this._qOut = new THREE.Quaternion(); this._eTmp = new THREE.Euler(0, 0, 0, "XYZ");
+    for (const n of BONES) { this._qCur[n] = new THREE.Quaternion(); this._qFrom[n] = new THREE.Quaternion(); }
+    this._fadeT = 1; this._fadeDur = 0.35; this._lastAnimKey = "";
   }
-  this.current.hipsY = lerp(this.current.hipsY, this.target.hipsY, k);
-  this.current.tilt = this.dampAngle(this.current.tilt, this.target.tilt, 4.5, dt);
-  this.current.lift = lerp(this.current.lift, this.target.lift, 1 - Math.exp(-4.5 * dt));
-  this.current.shift = lerp(this.current.shift, this.target.shift, 1 - Math.exp(-4.5 * dt));
+  const animKey = (typeof duo !== "undefined" && duo.name ? "duo:" + duo.name : this.currentPose)
+    + (this.currentPose === "walk" ? ":" + this.walk.state : "")
+    + (this.action ? ":" + this.action.name : "");
+  if (this._lastAnimKey && animKey !== this._lastAnimKey) {
+    for (const n of BONES) this._qFrom[n].copy(this._qCur[n]);
+    this._fadeT = 0;
+  }
+  this._lastAnimKey = animKey;
 
-  // whole-body tilt for lying poses
-  // world-Y turn first, then local-X tilt (quaternion order avoids Euler coupling)
+  const track = 1 - Math.exp(-13 * dt);
+  const fading = this._fadeT < this._fadeDur;
+  if (fading) this._fadeT = Math.min(this._fadeDur, this._fadeT + dt);
+  const fadeU = fading ? smooth(this._fadeT / this._fadeDur) : 1;
+
+  for (const n of BONES) {
+    const g = this.target.bones[n];
+    this._eTmp.set(g.x, g.y, g.z, "XYZ");
+    this._qTmp.setFromEuler(this._eTmp);
+    this._qCur[n].slerp(this._qTmp, track);
+    if (fading) this._qOut.copy(this._qFrom[n]).slerp(this._qCur[n], fadeU);
+    else this._qOut.copy(this._qCur[n]);
+    this._eTmp.setFromQuaternion(this._qOut, "XYZ");
+    const c = this.current.bones[n];
+    c.x = this._eTmp.x; c.y = this._eTmp.y; c.z = this._eTmp.z;
+  }
+
+  const kh = 1 - Math.exp(-10 * dt);
+  this.current.hipsX = lerp(this.current.hipsX || 0, this.target.hipsX || 0, kh);
+  this.current.hipsY = lerp(this.current.hipsY || 0, this.target.hipsY || 0, kh);
+  this.current.hipsZ = lerp(this.current.hipsZ || 0, this.target.hipsZ || 0, kh);
+  this.current.tilt = this.dampAngle(this.current.tilt, this.target.tilt, 5.2, dt);
+  this.current.roll = this.dampAngle(this.current.roll || 0, this.target.roll || 0, 5.2, dt);
+  this.current.lift = lerp(this.current.lift, this.target.lift, 1 - Math.exp(-5.2 * dt));
+  this.current.shift = lerp(this.current.shift, this.target.shift, 1 - Math.exp(-5.2 * dt));
+  this.current.shiftX = lerp(this.current.shiftX || 0, this.target.shiftX || 0, 1 - Math.exp(-5.2 * dt));
+  this.current.turn = this.dampAngle(this.current.turn, this.target.turn, 5.2, dt);
+
   _qTurn.setFromAxisAngle(_axisY, this.current.turn);
   _qTilt.setFromAxisAngle(_axisX, this.current.tilt);
   this.orient.quaternion.copy(_qTurn).multiply(_qTilt);
+  if (this.current.roll) { _qRoll.setFromAxisAngle(_axisZ, this.current.roll); this.orient.quaternion.multiply(_qRoll); }
   this.orient.position.y = this.current.lift;
-  this.current.turn = this.dampAngle(this.current.turn, this.target.turn, 4.5, dt);
   this.orient.position.z = this.current.shift;
+  this.orient.position.x = this.current.shiftX || 0;
 
   const apply = (getNode, flipXZ = false) => {
     const s = flipXZ ? -1 : 1;
     for (const n of BONES) {
       const node = getNode(n);
       if (!node) continue;
-      const c = this.current.bones[n];
-      node.rotation.set(s * c.x, c.y, s * c.z, "XYZ");
+      const q = fading ? this._qOut.copy(this._qFrom[n]).slerp(this._qCur[n], fadeU) : this._qCur[n];
+      if (flipXZ) node.quaternion.set(-q.x, q.y, -q.z, q.w);
+      else node.quaternion.copy(q);
     }
     const hips = getNode("hips");
     if (hips) {
-      if (hips.userData.restY === undefined) hips.userData.restY = hips.position.y;
-      hips.position.y = hips.userData.restY + this.current.hipsY;
+      if (hips.userData.restX === undefined) { hips.userData.restX = hips.position.x; hips.userData.restY = hips.position.y; hips.userData.restZ = hips.position.z; }
+      hips.position.set(
+        hips.userData.restX + s * (this.current.hipsX || 0),
+        hips.userData.restY + (this.current.hipsY || 0),
+        hips.userData.restZ + s * (this.current.hipsZ || 0)
+      );
     }
   };
   apply((n) => this.rig[n]);
   const v = this.activeVRM();
   if (v) {
-    // VRM 0.x scenes are turned 180 deg around Y by rotateVRM0, which flips the
-    // apparent direction of local X and Z rotations on the normalized bones.
     const v0 = !!(v.meta && v.meta.metaVersion === "0");
     apply((n) => v.humanoid.getNormalizedBoneNode(n), v0);
   }
@@ -1864,9 +1942,7 @@ updateBlink(t, dt) {
     if (this.blink.t >= d) { this.blink.t = -1; this.blink.next = t + 3 + Math.random() * 3; }
   }
   if (!realism.alive) { v = 0; this.blink.t = -1; }
-  this.blinkTargets.forEach(e => e.scale.y = 1 - v * 0.92);
-  const vr = this.activeVRM();
-  if (vr?.expressionManager) { try { vr.expressionManager.setValue("blink", v); } catch (e) {} }
+  this.blinkValue = v;
   // blush
   this.blushLevel.value = lerp(this.blushLevel.value, this.blushLevel.target, 1 - Math.exp(-4 * dt));
   this.blushMeshes.forEach(b => b.material.opacity = this.blushLevel.value);
@@ -2574,6 +2650,798 @@ Girl.prototype.updateLipSync = function (t, dt) {
   if (this.placeholderMouth) this.placeholderMouth.scale.y = 1 + L.level * 1.6;
 };
 
+
+/* =============================================================================
+ *  Fluid Keyframed Cubic-Spline Animation Engine + 0.35s Quaternion Cross-Fade
+ *  Preserves yoga/floor poses (cobra, catcow, downdog, savasana, back, belly, kneel)
+ * ========================================================================== */
+function catmullRomScalar(p0, p1, p2, p3, u) {
+  const u2 = u * u, u3 = u2 * u;
+  return 0.5 * (
+    (2 * p1) +
+    (-p0 + p2) * u +
+    (2 * p0 - 5 * p1 + 4 * p2 - p3) * u2 +
+    (-p0 + 3 * p1 - 3 * p2 + p3) * u3
+  );
+}
+
+// Base neutral standing pose (degrees) — missing bones in a keyframe inherit from clip.base or zero
+const BASE_STAND = {
+  hips: [0, 0, 0], spine: [0, 0, 0], chest: [0, 0, 0], neck: [0, 0, 0], head: [0, 0, 0],
+  leftShoulder: [0, 0, -2], rightShoulder: [0, 0, 2],
+  leftUpperArm: [2, 0, -72], rightUpperArm: [2, 0, 72],
+  leftLowerArm: [-4, -14, -6], rightLowerArm: [-4, 14, 6],
+  leftHand: [0, 0, -4], rightHand: [0, 0, 4],
+  leftUpperLeg: [0, 0, -2], rightUpperLeg: [0, 0, 2],
+  leftLowerLeg: [2, 0, 0], rightLowerLeg: [2, 0, 0],
+  leftFoot: [0, -6, 0], rightFoot: [0, 6, 0],
+};
+
+// Multi-keyframe human motion clips (6–8 keyframes each, evaluated with Catmull-Rom cubic splines)
+const ANIM_CLIPS = {
+  // 1) IDLE: 7.2s relaxed weight transfer L -> center -> R -> center, contrapposto hips & ribcage, delayed arms
+  idle: {
+    dur: 7.2, loop: true, base: BASE_STAND,
+    frames: [
+      { hipsX: 0.032, hipsY: -0.010, hipsZ: 0.004,
+        hips: [1, 4, 4.5], spine: [1, -2, -3.2], chest: [-1, -2, -2.0], neck: [0, 1, 1.5], head: [1, 2, 4.5],
+        leftShoulder: [0, 0, -3], rightShoulder: [0, 0, 1.5],
+        leftUpperArm: [3, -2, -73], leftLowerArm: [-5, -16, -6], leftHand: [2, 0, -6],
+        rightUpperArm: [-2, 4, 68], rightLowerArm: [-8, 26, 12], rightHand: [3, 4, 6],
+        leftUpperLeg: [-1, 0, -4], leftLowerLeg: [1, 0, 0], leftFoot: [0, -5, 0],
+        rightUpperLeg: [-5, 7, 5], rightLowerLeg: [11, 0, 0], rightFoot: [4, 9, 0] },
+      { hipsX: 0.026, hipsY: -0.007, hipsZ: 0.006,
+        hips: [1, 3, 3.6], spine: [0.5, -1.5, -2.6], chest: [-1.5, -1.5, -1.6], neck: [0, 1, 1.0], head: [-1, -2, 3.0],
+        leftShoulder: [-0.5, 0, -2.5], rightShoulder: [-0.5, 0, 2.0],
+        leftUpperArm: [2, -2, -72], leftLowerArm: [-6, -18, -7], leftHand: [3, -2, -5],
+        rightUpperArm: [-4, 6, 65], rightLowerArm: [-10, 32, 14], rightHand: [4, 5, 8],
+        leftUpperLeg: [-1, 0, -3.5], leftLowerLeg: [2, 0, 0], leftFoot: [0, -5, 0],
+        rightUpperLeg: [-4, 6, 4.5], rightLowerLeg: [9, 0, 0], rightFoot: [3, 8, 0] },
+      { hipsX: 0.0, hipsY: 0.0, hipsZ: 0.0,
+        hips: [0, 0, 0], spine: [1, 0, 0], chest: [0, 0, 0], neck: [0, 0, 0], head: [1, 0, 1.5],
+        leftShoulder: [0, 0, -2], rightShoulder: [0, 0, 2],
+        leftUpperArm: [1, 0, -71], leftLowerArm: [-4, -15, -6], leftHand: [0, 0, -4],
+        rightUpperArm: [1, 0, 71], rightLowerArm: [-4, 15, 6], rightHand: [0, 0, 4],
+        leftUpperLeg: [-2, -2, -2.5], leftLowerLeg: [4, 0, 0], leftFoot: [0, -6, 0],
+        rightUpperLeg: [-2, 2, 2.5], rightLowerLeg: [4, 0, 0], rightFoot: [0, 6, 0] },
+      { hipsX: -0.026, hipsY: -0.007, hipsZ: 0.005,
+        hips: [1, -3, -3.6], spine: [0.5, 1.5, 2.6], chest: [-1.5, 1.5, 1.6], neck: [0, -1, -1.0], head: [-1, 3, -3.2],
+        leftShoulder: [-0.5, 0, -2.0], rightShoulder: [-0.5, 0, 2.5],
+        leftUpperArm: [-4, -6, -65], leftLowerArm: [-10, -30, -14], leftHand: [4, -5, -8],
+        rightUpperArm: [2, 2, 72], rightLowerArm: [-6, 18, 7], rightHand: [3, 2, 5],
+        leftUpperLeg: [-4, -6, -4.5], leftLowerLeg: [9, 0, 0], leftFoot: [3, -8, 0],
+        rightUpperLeg: [-1, 0, 3.5], rightLowerLeg: [2, 0, 0], rightFoot: [0, 5, 0] },
+      { hipsX: -0.032, hipsY: -0.010, hipsZ: 0.004,
+        hips: [1, -4, -4.5], spine: [1, 2, 3.2], chest: [-1, 2, 2.0], neck: [0, -1, -1.5], head: [1, -2, -4.5],
+        leftShoulder: [0, 0, -1.5], rightShoulder: [0, 0, 3],
+        leftUpperArm: [-2, -4, -68], leftLowerArm: [-8, -26, -12], leftHand: [3, -4, -6],
+        rightUpperArm: [3, 2, 73], rightLowerArm: [-5, 16, 6], rightHand: [2, 0, 6],
+        leftUpperLeg: [-5, -7, -5], leftLowerLeg: [11, 0, 0], leftFoot: [4, -9, 0],
+        rightUpperLeg: [-1, 0, 4], rightLowerLeg: [1, 0, 0], rightFoot: [0, 5, 0] },
+      { hipsX: -0.018, hipsY: -0.004, hipsZ: 0.002,
+        hips: [0.5, -2, -2.2], spine: [1, 1, 1.6], chest: [-0.5, 1, 1.0], neck: [0, 0, -0.8], head: [0, 1, -2.0],
+        leftShoulder: [0, 0, -1.8], rightShoulder: [0, 0, 2.2],
+        leftUpperArm: [-1, -2, -70], leftLowerArm: [-6, -20, -9], leftHand: [1, -2, -5],
+        rightUpperArm: [2, 1, 72], rightLowerArm: [-4, 14, 6], rightHand: [1, 0, 4],
+        leftUpperLeg: [-3, -4, -3.5], leftLowerLeg: [6, 0, 0], leftFoot: [2, -7, 0],
+        rightUpperLeg: [-1, 1, 2.8], rightLowerLeg: [3, 0, 0], rightFoot: [0, 6, 0] },
+      { hipsX: 0.0, hipsY: 0.002, hipsZ: 0.0,
+        hips: [0, 0, 0], spine: [0.5, 0, 0], chest: [-0.5, 0, 0], neck: [0, 0, 0], head: [0, 0, 2.0],
+        leftShoulder: [0, 0, -2], rightShoulder: [0, 0, 2],
+        leftUpperArm: [1, 0, -72], leftLowerArm: [-4, -14, -6], leftHand: [0, 0, -4],
+        rightUpperArm: [1, 0, 72], rightLowerArm: [-4, 14, 6], rightHand: [0, 0, 4],
+        leftUpperLeg: [-1, -1, -2], leftLowerLeg: [3, 0, 0], leftFoot: [0, -6, 0],
+        rightUpperLeg: [-1, 1, 2], rightLowerLeg: [3, 0, 0], rightFoot: [0, 6, 0] },
+      { hipsX: 0.018, hipsY: -0.004, hipsZ: 0.002,
+        hips: [0.5, 2, 2.2], spine: [1, -1, -1.6], chest: [-0.5, -1, -1.0], neck: [0, 0, 0.8], head: [0.5, 1, 3.0],
+        leftShoulder: [0, 0, -2.4], rightShoulder: [0, 0, 1.8],
+        leftUpperArm: [2, -1, -72], leftLowerArm: [-4, -14, -6], leftHand: [1, 0, -4],
+        rightUpperArm: [-1, 2, 70], rightLowerArm: [-6, 20, 9], rightHand: [1, 2, 5],
+        leftUpperLeg: [-1, -1, -2.8], leftLowerLeg: [3, 0, 0], leftFoot: [0, -6, 0],
+        rightUpperLeg: [-3, 4, 3.5], rightLowerLeg: [6, 0, 0], rightFoot: [2, 7, 0] },
+    ],
+  },
+
+  // 2) WALK: 8-keyframe feminine catwalk/natural stride (heel strike -> absorb -> passing -> push-off, L & R)
+  walk: {
+    dur: 1.12, loop: true, base: BASE_STAND,
+    frames: [
+      // 0: Right heel strike
+      { hipsX: -0.012, hipsY: -0.022, hipsZ: 0.006,
+        hips: [4, 7.5, -3.5], spine: [2, -4, 2.2], chest: [-1, -5, 1.8], neck: [-1, 1, 0], head: [-1, 1, -1.5],
+        leftShoulder: [0, -2, -2], rightShoulder: [0, 2, 2],
+        leftUpperArm: [-18, -4, -70], leftLowerArm: [-8, -22, -6], leftHand: [4, 0, -6],
+        rightUpperArm: [15, 2, 71], rightLowerArm: [-2, 10, 4], rightHand: [-4, 0, 4],
+        rightUpperLeg: [-24, -2, 1], rightLowerLeg: [6, 0, 0], rightFoot: [-9, 2, 0],
+        leftUpperLeg: [16, 2, -2], leftLowerLeg: [18, 0, 0], leftFoot: [22, -2, 0] },
+      // 1: Right loading / weight absorption (hips lowest, right knee cushions, left knee lifts)
+      { hipsX: -0.028, hipsY: -0.034, hipsZ: 0.004,
+        hips: [5, 3.5, -5.2], spine: [2.5, -2, 3.5], chest: [-1, -2.5, 2.4], neck: [-1, 0, 0], head: [0, 0, -2.2],
+        leftShoulder: [0, -1, -2.5], rightShoulder: [0, 1, 2.5],
+        leftUpperArm: [-10, -2, -71], leftLowerArm: [-10, -26, -8], leftHand: [5, 0, -5],
+        rightUpperArm: [8, 2, 72], rightLowerArm: [-4, 14, 5], rightHand: [-2, 0, 4],
+        rightUpperLeg: [-14, -1, 0.5], rightLowerLeg: [15, 0, 0], rightFoot: [4, 2, 0],
+        leftUpperLeg: [6, 2, -2], leftLowerLeg: [46, 0, 0], leftFoot: [16, -2, 0] },
+      // 2: Right mid-stance / passing (hips peak, left leg swings forward through)
+      { hipsX: -0.020, hipsY: 0.008, hipsZ: 0.0,
+        hips: [3, -1.5, -2.8], spine: [1.5, 1, 1.8], chest: [-1, 1.5, 1.2], neck: [-1, 0, 0], head: [-1, 0, -1.0],
+        leftShoulder: [0, 0, -2], rightShoulder: [0, 0, 2],
+        leftUpperArm: [2, 0, -72], leftLowerArm: [-6, -18, -6], leftHand: [2, 0, -4],
+        rightUpperArm: [-3, 0, 72], rightLowerArm: [-6, 18, 6], rightHand: [2, 0, 4],
+        rightUpperLeg: [1, 0, 1], rightLowerLeg: [4, 0, 0], rightFoot: [0, 2, 0],
+        leftUpperLeg: [-14, 1, -1.5], leftLowerLeg: [50, 0, 0], leftFoot: [4, -2, 0] },
+      // 3: Right push-off / pre-swing (left foot reaching forward)
+      { hipsX: -0.004, hipsY: -0.006, hipsZ: 0.004,
+        hips: [4, -5.5, 0.8], spine: [2, 3, -0.5], chest: [-1, 4, -0.5], neck: [-1, -1, 0], head: [-1, -1, 0.8],
+        leftShoulder: [0, 1.5, -2], rightShoulder: [0, -1.5, 2],
+        leftUpperArm: [11, 0, -71], leftLowerArm: [-3, -12, -4], leftHand: [-3, 0, -4],
+        rightUpperArm: [-13, 3, 70], rightLowerArm: [-9, 24, 7], rightHand: [4, 0, 5],
+        rightUpperLeg: [12, 0, 1.5], rightLowerLeg: [14, 0, 0], rightFoot: [20, 2, 0],
+        leftUpperLeg: [-22, 2, -1], leftLowerLeg: [14, 0, 0], leftFoot: [-6, -2, 0] },
+      // 4: Left heel strike
+      { hipsX: 0.012, hipsY: -0.022, hipsZ: 0.006,
+        hips: [4, -7.5, 3.5], spine: [2, 4, -2.2], chest: [-1, 5, -1.8], neck: [-1, -1, 0], head: [-1, -1, 1.5],
+        leftShoulder: [0, 2, -2], rightShoulder: [0, -2, 2],
+        leftUpperArm: [15, -2, -71], leftLowerArm: [-2, -10, -4], leftHand: [-4, 0, -4],
+        rightUpperArm: [-18, 4, 70], rightLowerArm: [-8, 22, 6], rightHand: [4, 0, 6],
+        leftUpperLeg: [-24, 2, -1], leftLowerLeg: [6, 0, 0], leftFoot: [-9, -2, 0],
+        rightUpperLeg: [16, -2, 2], rightLowerLeg: [18, 0, 0], rightFoot: [22, 2, 0] },
+      // 5: Left loading / weight absorption
+      { hipsX: 0.028, hipsY: -0.034, hipsZ: 0.004,
+        hips: [5, -3.5, 5.2], spine: [2.5, 2, -3.5], chest: [-1, 2.5, -2.4], neck: [-1, 0, 0], head: [0, 0, 2.2],
+        leftShoulder: [0, 1, -2.5], rightShoulder: [0, -1, 2.5],
+        leftUpperArm: [8, -2, -72], leftLowerArm: [-4, -14, -5], leftHand: [-2, 0, -4],
+        rightUpperArm: [-10, 2, 71], rightLowerArm: [-10, 26, 8], rightHand: [5, 0, 5],
+        leftUpperLeg: [-14, 1, -0.5], leftLowerLeg: [15, 0, 0], leftFoot: [4, -2, 0],
+        rightUpperLeg: [6, -2, 2], rightLowerLeg: [46, 0, 0], rightFoot: [16, 2, 0] },
+      // 6: Left mid-stance / passing
+      { hipsX: 0.020, hipsY: 0.008, hipsZ: 0.0,
+        hips: [3, 1.5, 2.8], spine: [1.5, -1, -1.8], chest: [-1, -1.5, -1.2], neck: [-1, 0, 0], head: [-1, 0, 1.0],
+        leftShoulder: [0, 0, -2], rightShoulder: [0, 0, 2],
+        leftUpperArm: [-3, 0, -72], leftLowerArm: [-6, -18, -6], leftHand: [2, 0, -4],
+        rightUpperArm: [2, 0, 72], rightLowerArm: [-6, 18, 6], rightHand: [2, 0, 4],
+        leftUpperLeg: [1, 0, -1], leftLowerLeg: [4, 0, 0], leftFoot: [0, -2, 0],
+        rightUpperLeg: [-14, -1, 1.5], rightLowerLeg: [50, 0, 0], rightFoot: [4, 2, 0] },
+      // 7: Left push-off / pre-swing
+      { hipsX: 0.004, hipsY: -0.006, hipsZ: 0.004,
+        hips: [4, 5.5, -0.8], spine: [2, -3, 0.5], chest: [-1, -4, 0.5], neck: [-1, 1, 0], head: [-1, 1, -0.8],
+        leftShoulder: [0, -1.5, -2], rightShoulder: [0, 1.5, 2],
+        leftUpperArm: [-13, -3, -70], leftLowerArm: [-9, -24, -7], leftHand: [4, 0, -5],
+        rightUpperArm: [11, 0, 71], rightLowerArm: [-3, 12, 4], rightHand: [-3, 0, 4],
+        leftUpperLeg: [12, 0, -1.5], leftLowerLeg: [14, 0, 0], leftFoot: [20, -2, 0],
+        rightUpperLeg: [-22, -2, 1], rightLowerLeg: [14, 0, 0], rightFoot: [-6, 2, 0] },
+    ],
+  },
+
+  // 3) SIT: 6-keyframe cozy seated floor lounge with subtle sway & foot swing
+  sit: {
+    dur: 6.0, loop: true,
+    base: {
+      hips: [-6, -22, 0], spine: [5, 8, 3], chest: [3, 6, 0], neck: [0, 0, 0], head: [-2, 10, 5],
+      leftShoulder: [0, 0, -2], rightShoulder: [0, 0, 2],
+      leftUpperLeg: [-72, -38, -12], rightUpperLeg: [-62, -62, -8],
+      leftLowerLeg: [118, 0, 0], rightLowerLeg: [128, 0, 0],
+      leftFoot: [25, 0, 0], rightFoot: [25, 0, 0],
+      leftUpperArm: [18, 0, -58], rightUpperArm: [22, 0, 58],
+      leftLowerArm: [-12, -28, 0], rightLowerArm: [-12, 28, 0],
+      leftHand: [0, 0, -5], rightHand: [0, 0, 5],
+    },
+    frames: [
+      { hipsX: 0.01, hipsY: -0.79, hipsZ: 0.0, spine: [6, 9, 4], chest: [2, 6, 1], head: [-2, 12, 6], leftFoot: [28, 0, 0], rightFoot: [22, 0, 0] },
+      { hipsX: 0.015, hipsY: -0.79, hipsZ: 0.0, spine: [5, 10, 5], chest: [1, 7, 1.5], head: [-3, 14, 7], leftLowerLeg: [121, 0, 0], leftFoot: [22, 0, 0], rightFoot: [29, 0, 0] },
+      { hipsX: 0.0, hipsY: -0.79, hipsZ: 0.0, spine: [4, 7, 2], chest: [3, 5, 0], head: [-1, 9, 4], leftFoot: [25, 0, 0], rightFoot: [25, 0, 0] },
+      { hipsX: -0.012, hipsY: -0.79, hipsZ: 0.0, spine: [5, 5, 1], chest: [2, 4, -1], head: [-2, 6, 2], rightLowerLeg: [131, 0, 0], leftFoot: [30, 0, 0], rightFoot: [21, 0, 0] },
+      { hipsX: -0.01, hipsY: -0.79, hipsZ: 0.0, spine: [6, 6, 2], chest: [3, 5, -0.5], head: [-3, 8, 4], leftFoot: [23, 0, 0], rightFoot: [27, 0, 0] },
+      { hipsX: 0.0, hipsY: -0.79, hipsZ: 0.0, spine: [5, 8, 3], chest: [3, 6, 0], head: [-2, 10, 5], leftFoot: [26, 0, 0], rightFoot: [24, 0, 0] },
+    ],
+  },
+
+  // 4) DANCE: 2.2s upbeat rhythmic groove (4-beat hip pop, knee bounce, ribcage isolation, arm flow)
+  dance: {
+    dur: 2.2, loop: true, base: BASE_STAND,
+    frames: [
+      // Beat 1: dip + hip pop right, left arm lifted gracefully, right hand near hip
+      { hipsX: -0.052, hipsY: -0.036, hipsZ: 0.010,
+        hips: [3, -10, -10], spine: [2, 6, 7], chest: [-3, 8, 4], neck: [1, -3, -2], head: [4, -5, -7],
+        leftShoulder: [0, 0, 4], rightShoulder: [0, 0, -2],
+        leftUpperArm: [-24, -12, -26], leftLowerArm: [-10, -56, -34], leftHand: [8, 0, -14],
+        rightUpperArm: [-12, 8, 52], rightLowerArm: [-12, 58, 22], rightHand: [6, 4, 12],
+        leftUpperLeg: [-14, -4, -5], leftLowerLeg: [24, 0, 0], leftFoot: [-4, -8, 0],
+        rightUpperLeg: [-8, 4, 4], rightLowerLeg: [14, 0, 0], rightFoot: [0, 8, 0] },
+      // Beat 1.5: rebound up through center, forearms trail
+      { hipsX: -0.015, hipsY: 0.004, hipsZ: 0.0,
+        hips: [0, -2, -3], spine: [-1, 2, 2], chest: [-4, 2, 1], neck: [-1, 0, 0], head: [-3, 0, -2],
+        leftShoulder: [0, 0, 2], rightShoulder: [0, 0, 2],
+        leftUpperArm: [-16, -6, -38], leftLowerArm: [-6, -42, -20], leftHand: [4, 0, -8],
+        rightUpperArm: [-18, 6, 38], rightLowerArm: [-6, 44, 20], rightHand: [4, 0, 8],
+        leftUpperLeg: [-4, -2, -3], leftLowerLeg: [6, 0, 0], leftFoot: [0, -7, 0],
+        rightUpperLeg: [-4, 2, 3], rightLowerLeg: [6, 0, 0], rightFoot: [0, 7, 0] },
+      // Beat 2: dip + hip pop left, right arm lifts, left hand sweeps across
+      { hipsX: 0.052, hipsY: -0.036, hipsZ: 0.010,
+        hips: [3, 10, 10], spine: [2, -6, -7], chest: [-3, -8, -4], neck: [1, 3, 2], head: [4, 5, 7],
+        leftShoulder: [0, 0, 2], rightShoulder: [0, 0, -4],
+        leftUpperArm: [-12, -8, -52], leftLowerArm: [-12, -58, -22], leftHand: [6, -4, -12],
+        rightUpperArm: [-24, 12, 26], rightLowerArm: [-10, 56, 34], rightHand: [8, 0, 14],
+        leftUpperLeg: [-8, -4, -4], leftLowerLeg: [14, 0, 0], leftFoot: [0, -8, 0],
+        rightUpperLeg: [-14, 4, 5], rightLowerLeg: [24, 0, 0], rightFoot: [-4, 8, 0] },
+      // Beat 2.5: rebound up
+      { hipsX: 0.015, hipsY: 0.004, hipsZ: 0.0,
+        hips: [0, 2, 3], spine: [-1, -2, -2], chest: [-4, -2, -1], neck: [-1, 0, 0], head: [-3, 0, 2],
+        leftShoulder: [0, 0, -2], rightShoulder: [0, 0, 2],
+        leftUpperArm: [-18, -6, -38], leftLowerArm: [-6, -44, -20], leftHand: [4, 0, -8],
+        rightUpperArm: [-16, 6, 38], rightLowerArm: [-6, 42, 20], rightHand: [4, 0, 8],
+        leftUpperLeg: [-4, -2, -3], leftLowerLeg: [6, 0, 0], leftFoot: [0, -7, 0],
+        rightUpperLeg: [-4, 2, 3], rightLowerLeg: [6, 0, 0], rightFoot: [0, 7, 0] },
+      // Beat 3: chest pop + double shoulder groove right
+      { hipsX: -0.044, hipsY: -0.032, hipsZ: 0.015,
+        hips: [5, -12, -8], spine: [-2, 8, 6], chest: [-6, 10, 3], neck: [2, -4, -2], head: [3, -6, -8],
+        leftShoulder: [-3, 0, 5], rightShoulder: [3, 0, -3],
+        leftUpperArm: [-32, -16, -22], leftLowerArm: [-14, -66, -38], leftHand: [10, 0, -16],
+        rightUpperArm: [-28, 14, 34], rightLowerArm: [-12, 62, 28], rightHand: [10, 0, 14],
+        leftUpperLeg: [-12, -3, -5], leftLowerLeg: [22, 0, 0], leftFoot: [-3, -8, 0],
+        rightUpperLeg: [-10, 3, 4], rightLowerLeg: [18, 0, 0], rightFoot: [-2, 8, 0] },
+      // Beat 3.5: buoyant lift
+      { hipsX: -0.008, hipsY: 0.006, hipsZ: 0.0,
+        hips: [0, -2, -1], spine: [0, 1, 1], chest: [-2, 1, 0], neck: [-1, 0, 0], head: [-3, 0, -1],
+        leftShoulder: [0, 0, 1], rightShoulder: [0, 0, -1],
+        leftUpperArm: [-22, -8, -32], leftLowerArm: [-8, -48, -22], leftHand: [4, 0, -8],
+        rightUpperArm: [-22, 8, 32], rightLowerArm: [-8, 48, 22], rightHand: [4, 0, 8],
+        leftUpperLeg: [-3, -2, -3], leftLowerLeg: [5, 0, 0], leftFoot: [0, -7, 0],
+        rightUpperLeg: [-3, 2, 3], rightLowerLeg: [5, 0, 0], rightFoot: [0, 7, 0] },
+      // Beat 4: chest pop + groove left
+      { hipsX: 0.044, hipsY: -0.032, hipsZ: 0.015,
+        hips: [5, 12, 8], spine: [-2, -8, -6], chest: [-6, -10, -3], neck: [2, 4, 2], head: [3, 6, 8],
+        leftShoulder: [3, 0, 3], rightShoulder: [-3, 0, -5],
+        leftUpperArm: [-28, -14, -34], leftLowerArm: [-12, -62, -28], leftHand: [10, 0, -14],
+        rightUpperArm: [-32, 16, 22], rightLowerArm: [-14, 66, 38], rightHand: [10, 0, 16],
+        leftUpperLeg: [-10, -3, -4], leftLowerLeg: [18, 0, 0], leftFoot: [-2, -8, 0],
+        rightUpperLeg: [-12, 3, 5], rightLowerLeg: [22, 0, 0], rightFoot: [-3, 8, 0] },
+      // Beat 4.5: buoyant lift into loop
+      { hipsX: 0.008, hipsY: 0.006, hipsZ: 0.0,
+        hips: [0, 2, 1], spine: [0, -1, -1], chest: [-2, -1, 0], neck: [-1, 0, 0], head: [-3, 0, 1],
+        leftShoulder: [0, 0, -1], rightShoulder: [0, 0, 1],
+        leftUpperArm: [-22, -8, -32], leftLowerArm: [-8, -48, -22], leftHand: [4, 0, -8],
+        rightUpperArm: [-22, 8, 32], rightLowerArm: [-8, 48, 22], rightHand: [4, 0, 8],
+        leftUpperLeg: [-3, -2, -3], leftLowerLeg: [5, 0, 0], leftFoot: [0, -7, 0],
+        rightUpperLeg: [-3, 2, 3], rightLowerLeg: [5, 0, 0], rightFoot: [0, 7, 0] },
+    ],
+  },
+
+  // 5) SLOW TEASE DANCE: 6.4s sensual-classy figure-8 hip sway, lagged ribcage roll, hand gliding along hip/hair
+  slowTease: {
+    dur: 6.4, loop: true, base: BASE_STAND,
+    frames: [
+      { hipsX: 0.056, hipsY: -0.020, hipsZ: 0.018,
+        hips: [4, 12, 11], spine: [-2, -5, -6], chest: [-4, -8, -4], neck: [1, 4, 2], head: [2, 6, 8],
+        leftShoulder: [4, 0, -5], rightShoulder: [-3, 0, 5],
+        leftUpperArm: [-8, -6, -54], leftLowerArm: [-12, -64, -22], leftHand: [8, -4, -10],
+        rightUpperArm: [-24, 10, 40], rightLowerArm: [-16, 72, 34], rightHand: [12, 6, 16],
+        leftUpperLeg: [-4, -2, -6], leftLowerLeg: [5, 0, 0], leftFoot: [0, -8, 0],
+        rightUpperLeg: [-11, 8, 6], rightLowerLeg: [19, 0, 0], rightFoot: [6, 10, 0] },
+      { hipsX: 0.030, hipsY: -0.010, hipsZ: -0.016,
+        hips: [-2, 8, 6], spine: [2, -7, -4], chest: [0, -9, -3], neck: [0, 5, 2], head: [0, 8, 5],
+        leftShoulder: [2, 0, -3], rightShoulder: [-4, 0, 6],
+        leftUpperArm: [-10, -8, -56], leftLowerArm: [-14, -68, -24], leftHand: [8, -4, -12],
+        rightUpperArm: [-36, 16, 26], rightLowerArm: [-18, 92, 52], rightHand: [14, 10, 18],
+        leftUpperLeg: [-3, -2, -4], leftLowerLeg: [4, 0, 0], leftFoot: [0, -7, 0],
+        rightUpperLeg: [-8, 6, 5], rightLowerLeg: [14, 0, 0], rightFoot: [4, 9, 0] },
+      { hipsX: 0.0, hipsY: -0.018, hipsZ: 0.016,
+        hips: [5, 0, 0], spine: [-3, 0, 0], chest: [-5, 0, 0], neck: [2, 0, 0], head: [3, 0, 3],
+        leftShoulder: [-2, 0, -2], rightShoulder: [-2, 0, 2],
+        leftUpperArm: [-14, -6, -54], leftLowerArm: [-12, -54, -20], leftHand: [6, 0, -8],
+        rightUpperArm: [-28, 12, 34], rightLowerArm: [-14, 78, 40], rightHand: [10, 4, 14],
+        leftUpperLeg: [-7, -3, -3.5], leftLowerLeg: [13, 0, 0], leftFoot: [2, -7, 0],
+        rightUpperLeg: [-7, 3, 3.5], rightLowerLeg: [13, 0, 0], rightFoot: [2, 7, 0] },
+      { hipsX: -0.036, hipsY: -0.016, hipsZ: 0.020,
+        hips: [4, -8, -7], spine: [-1, 5, 5], chest: [-3, 7, 3], neck: [1, -3, -2], head: [2, -5, -6],
+        leftShoulder: [-3, 0, -5], rightShoulder: [3, 0, 4],
+        leftUpperArm: [-22, -10, -42], leftLowerArm: [-14, -66, -32], leftHand: [10, -4, -14],
+        rightUpperArm: [-8, 6, 54], rightLowerArm: [-12, 64, 22], rightHand: [8, 4, 10],
+        leftUpperLeg: [-9, -6, -5], leftLowerLeg: [16, 0, 0], leftFoot: [5, -9, 0],
+        rightUpperLeg: [-4, 2, 5], rightLowerLeg: [6, 0, 0], rightFoot: [0, 7, 0] },
+      { hipsX: -0.056, hipsY: -0.020, hipsZ: 0.018,
+        hips: [4, -12, -11], spine: [-2, 5, 6], chest: [-4, 8, 4], neck: [1, -4, -2], head: [2, -6, -8],
+        leftShoulder: [-3, 0, -5], rightShoulder: [4, 0, 5],
+        leftUpperArm: [-24, -10, -40], leftLowerArm: [-16, -72, -34], leftHand: [12, -6, -16],
+        rightUpperArm: [-8, 6, 54], rightLowerArm: [-12, 64, 22], rightHand: [8, 4, 10],
+        leftUpperLeg: [-11, -8, -6], leftLowerLeg: [19, 0, 0], leftFoot: [6, -10, 0],
+        rightUpperLeg: [-4, 2, 6], rightLowerLeg: [5, 0, 0], rightFoot: [0, 8, 0] },
+      { hipsX: -0.030, hipsY: -0.010, hipsZ: -0.016,
+        hips: [-2, -8, -6], spine: [2, 7, 4], chest: [0, 9, 3], neck: [0, -5, -2], head: [0, -8, -5],
+        leftShoulder: [-4, 0, -6], rightShoulder: [2, 0, 3],
+        leftUpperArm: [-36, -16, -26], leftLowerArm: [-18, -92, -52], leftHand: [14, -10, -18],
+        rightUpperArm: [-10, 8, 56], rightLowerArm: [-14, 68, 24], rightHand: [8, 4, 12],
+        leftUpperLeg: [-8, -6, -5], leftLowerLeg: [14, 0, 0], leftFoot: [4, -9, 0],
+        rightUpperLeg: [-3, 2, 4], rightLowerLeg: [4, 0, 0], rightFoot: [0, 7, 0] },
+      { hipsX: 0.0, hipsY: -0.018, hipsZ: 0.016,
+        hips: [5, 0, 0], spine: [-3, 0, 0], chest: [-5, 0, 0], neck: [2, 0, 0], head: [3, 0, -3],
+        leftShoulder: [-2, 0, -2], rightShoulder: [-2, 0, 2],
+        leftUpperArm: [-28, -12, -34], leftLowerArm: [-14, -78, -40], leftHand: [10, -4, -14],
+        rightUpperArm: [-14, 6, 54], rightLowerArm: [-12, 54, 20], rightHand: [6, 0, 8],
+        leftUpperLeg: [-7, -3, -3.5], leftLowerLeg: [13, 0, 0], leftFoot: [2, -7, 0],
+        rightUpperLeg: [-7, 3, 3.5], rightLowerLeg: [13, 0, 0], rightFoot: [2, 7, 0] },
+      { hipsX: 0.036, hipsY: -0.016, hipsZ: 0.020,
+        hips: [4, 8, 7], spine: [-1, -5, -5], chest: [-3, -7, -3], neck: [1, 3, 2], head: [2, 5, 6],
+        leftShoulder: [3, 0, -4], rightShoulder: [-3, 0, 5],
+        leftUpperArm: [-8, -6, -54], leftLowerArm: [-12, -64, -22], leftHand: [8, -4, -10],
+        rightUpperArm: [-22, 10, 42], rightLowerArm: [-14, 66, 32], rightHand: [10, 4, 14],
+        leftUpperLeg: [-4, -2, -5], leftLowerLeg: [6, 0, 0], leftFoot: [0, -7, 0],
+        rightUpperLeg: [-9, 6, 5], rightLowerLeg: [16, 0, 0], rightFoot: [5, 9, 0] },
+    ],
+  },
+
+  // 6) WAVE: 2.8s natural warm greeting wave with shoulder lift & wrist lag
+  wave: {
+    dur: 2.8, loop: false, base: BASE_STAND,
+    frames: [
+      { hipsX: 0.0, hipsY: 0, rightUpperArm: [2, 0, 70], rightLowerArm: [-4, 16, 6], head: [0, 0, 3] },
+      { hipsX: 0.022, hipsY: -0.004, hips: [0, 3, 3], spine: [0, -2, -3], rightShoulder: [-3, 0, -6], rightUpperArm: [-14, 10, -22], rightLowerArm: [-10, 38, -68], rightHand: [0, 0, -14], head: [-2, 2, -8] },
+      { hipsX: 0.026, hipsY: -0.005, hips: [0, 4, 3.5], spine: [0, -2, -3.5], rightShoulder: [-4, 0, -8], rightUpperArm: [-16, 8, -28], rightLowerArm: [-8, 32, -88], rightHand: [0, 0, -24], head: [-2, 3, -10] },
+      { hipsX: 0.024, hipsY: -0.005, hips: [0, 3, 3], spine: [0, -2, -3], rightShoulder: [-4, 0, -7], rightUpperArm: [-16, 12, -22], rightLowerArm: [-8, 42, -54], rightHand: [0, 0, 12], head: [-2, 2, -9] },
+      { hipsX: 0.025, hipsY: -0.005, hips: [0, 4, 3.2], spine: [0, -2, -3.2], rightShoulder: [-4, 0, -8], rightUpperArm: [-16, 8, -28], rightLowerArm: [-8, 34, -86], rightHand: [0, 0, -22], head: [-2, 3, -10] },
+      { hipsX: 0.016, hipsY: -0.002, hips: [0, 2, 2], spine: [0, -1, -2], rightShoulder: [-2, 0, -3], rightUpperArm: [-10, 8, 22], rightLowerArm: [-8, 36, -12], rightHand: [0, 0, 8], head: [0, 1, -4] },
+      { hipsX: 0.0, hipsY: 0, rightUpperArm: [2, 0, 72], rightLowerArm: [-4, 14, 6], head: [0, 0, 2] },
+    ],
+  },
+
+  // 7) STRETCH: 3.4s full satisfying overhead stretch with ribcage arch & soft drop
+  stretch: {
+    dur: 3.4, loop: false, base: BASE_STAND,
+    frames: [
+      { hipsY: 0, spine: [0, 0, 0], chest: [0, 0, 0], leftUpperArm: [2, 0, -72], rightUpperArm: [2, 0, 72] },
+      { hipsY: 0.006, spine: [-2, 0, 0], chest: [-4, 0, 0], head: [-4, 0, 2], leftShoulder: [-4, 0, 6], rightShoulder: [-4, 0, -6], leftUpperArm: [-18, -10, 10], rightUpperArm: [-18, 10, -10], leftLowerArm: [-10, -24, 12], rightLowerArm: [-10, 24, -12] },
+      { hipsY: 0.024, spine: [-7, 0, 0], chest: [-10, 0, 0], neck: [-6, 0, 0], head: [-10, 0, 3], leftShoulder: [-6, 0, 12], rightShoulder: [-6, 0, -12], leftUpperArm: [-6, -12, 152], rightUpperArm: [-6, 12, -152], leftLowerArm: [0, -16, 14], rightLowerArm: [0, 16, -14], leftHand: [0, 0, 16], rightHand: [0, 0, -16] },
+      { hipsY: 0.028, spine: [-8, 0, 2], chest: [-12, 0, 2], neck: [-6, 0, 0], head: [-12, 4, 5], leftShoulder: [-7, 0, 14], rightShoulder: [-7, 0, -14], leftUpperArm: [-4, -14, 160], rightUpperArm: [-4, 14, -160], leftLowerArm: [0, -10, 10], rightLowerArm: [0, 10, -10], leftHand: [0, 0, 20], rightHand: [0, 0, -20] },
+      { hipsY: 0.024, spine: [-7, 0, -2], chest: [-10, 0, -2], neck: [-5, 0, 0], head: [-10, -4, -3], leftShoulder: [-6, 0, 12], rightShoulder: [-6, 0, -12], leftUpperArm: [-6, -12, 154], rightUpperArm: [-6, 12, -154], leftLowerArm: [0, -14, 12], rightLowerArm: [0, 14, -12] },
+      { hipsY: 0.004, spine: [-1, 0, 0], chest: [-2, 0, 0], head: [1, 0, 0], leftShoulder: [1, 0, -1], rightShoulder: [1, 0, 1], leftUpperArm: [-12, -6, -24], rightUpperArm: [-12, 6, 24], leftLowerArm: [-10, -22, -8], rightLowerArm: [-10, 22, 8] },
+      { hipsY: 0, spine: [0, 0, 0], chest: [0, 0, 0], leftUpperArm: [2, 0, -72], rightUpperArm: [2, 0, 72] },
+    ],
+  },
+
+  // 8) HAIR TUCK (hairFlip): 4.0s crisp gesture — hand lifts in arc to brush temple/ear, tucks hair, shy pause
+  hairFlip: {
+    dur: 4.0, loop: false, base: BASE_STAND,
+    frames: [
+      { hipsX: 0.0, hipsY: 0, head: [0, 0, 3], rightUpperArm: [2, 0, 72], rightLowerArm: [-4, 14, 6] },
+      { hipsX: 0.024, hipsY: -0.008, hips: [0, 4, 4], spine: [0, -2, -3], chest: [-1, -2, -2], head: [2, 4, 8],
+        rightShoulder: [-2, 0, -4], rightUpperArm: [-24, 16, 28], rightLowerArm: [-16, 72, 26], rightHand: [8, 8, 12],
+        rightUpperLeg: [-4, 6, 4], rightLowerLeg: [9, 0, 0] },
+      { hipsX: 0.032, hipsY: -0.010, hips: [1, 5, 5], spine: [0, -3, -4], chest: [-2, -3, -2], neck: [1, 2, 3], head: [4, 6, 13],
+        rightShoulder: [-5, 0, -8], rightUpperArm: [-44, 24, -10], rightLowerArm: [-24, 114, 42], rightHand: [14, 18, 22],
+        leftUpperArm: [-2, -2, -68], leftLowerArm: [-8, -24, -10],
+        rightUpperLeg: [-5, 7, 5], rightLowerLeg: [11, 0, 0] },
+      { hipsX: 0.034, hipsY: -0.010, hips: [1, 6, 5.2], spine: [0, -3, -4.2], chest: [-2, -3, -2], neck: [1, 3, 4], head: [2, 10, 15],
+        rightShoulder: [-5, 0, -9], rightUpperArm: [-36, 18, -18], rightLowerArm: [-18, 122, 32], rightHand: [18, 24, 14],
+        leftUpperArm: [-2, -2, -68], leftLowerArm: [-8, -24, -10],
+        rightUpperLeg: [-5, 7, 5], rightLowerLeg: [11, 0, 0] },
+      { hipsX: 0.030, hipsY: -0.009, hips: [1, 5, 4.5], spine: [0, -2, -3.5], chest: [-1, -2, -1.5], neck: [0, 2, 3], head: [0, 8, 12],
+        rightShoulder: [-4, 0, -7], rightUpperArm: [-32, 14, -14], rightLowerArm: [-14, 110, 24], rightHand: [12, 16, 10],
+        rightUpperLeg: [-4, 6, 4.5], rightLowerLeg: [9, 0, 0] },
+      { hipsX: 0.022, hipsY: -0.006, hips: [0, 3, 3], spine: [0, -1, -2], chest: [0, -1, -1], head: [0, 4, 8],
+        rightShoulder: [-2, 0, -3], rightUpperArm: [-18, 10, 26], rightLowerArm: [-12, 64, 18], rightHand: [6, 6, 8],
+        rightUpperLeg: [-3, 4, 3.5], rightLowerLeg: [6, 0, 0] },
+      { hipsX: 0.008, hipsY: -0.002, hips: [0, 1, 1], head: [0, 1, 4], rightUpperArm: [-4, 4, 62], rightLowerArm: [-6, 24, 10] },
+      { hipsX: 0.0, hipsY: 0, head: [0, 0, 3], rightUpperArm: [2, 0, 72], rightLowerArm: [-4, 14, 6] },
+    ],
+  },
+
+  // 9) FLIRT SWAY (flirtPose): 4.8s hip pop + hand on hip + shoulder lean + cheeky wink -> shift other side
+  flirtPose: {
+    dur: 4.8, loop: false, base: BASE_STAND,
+    frames: [
+      { hipsX: 0.0, hipsY: 0, head: [0, 0, 2] },
+      { hipsX: -0.052, hipsY: -0.016, hips: [3, -10, -10], spine: [2, 6, 7], chest: [-2, 8, 4], neck: [1, -3, -3], head: [3, -6, -11],
+        rightShoulder: [2, 0, 5], leftShoulder: [-2, 0, -4],
+        rightUpperArm: [-6, 6, 48], rightLowerArm: [-12, 78, 30], rightHand: [10, 8, 14],
+        leftUpperArm: [-4, -4, -68], leftLowerArm: [-8, -22, -8],
+        leftUpperLeg: [-8, -8, -6], leftLowerLeg: [16, 0, 0], leftFoot: [4, -10, 0],
+        rightUpperLeg: [-2, 2, 5], rightLowerLeg: [3, 0, 0], rightFoot: [0, 6, 0] },
+      { hipsX: -0.058, hipsY: -0.018, hips: [4, -12, -11], spine: [3, 7, 8], chest: [-3, 10, 5], neck: [2, -4, -4], head: [4, -8, -13],
+        rightShoulder: [3, 0, 6], leftShoulder: [-3, 0, -5],
+        rightUpperArm: [-6, 8, 46], rightLowerArm: [-14, 82, 32], rightHand: [12, 10, 16],
+        leftUpperArm: [-12, -8, -58], leftLowerArm: [-12, -42, -16], leftHand: [6, 0, -10],
+        leftUpperLeg: [-9, -9, -6], leftLowerLeg: [18, 0, 0], leftFoot: [5, -10, 0],
+        rightUpperLeg: [-2, 2, 5], rightLowerLeg: [3, 0, 0], rightFoot: [0, 6, 0] },
+      { hipsX: -0.015, hipsY: -0.008, hips: [2, -2, -2], spine: [1, 1, 1], chest: [-1, 2, 1], head: [1, -1, -3],
+        rightUpperArm: [-6, 4, 58], rightLowerArm: [-10, 50, 18],
+        leftUpperArm: [-8, -6, -56], leftLowerArm: [-10, -50, -18],
+        leftUpperLeg: [-4, -4, -3], leftLowerLeg: [8, 0, 0], rightUpperLeg: [-4, 4, 3], rightLowerLeg: [8, 0, 0] },
+      { hipsX: 0.052, hipsY: -0.016, hips: [3, 10, 10], spine: [2, -6, -7], chest: [-2, -8, -4], neck: [1, 3, 3], head: [3, 6, 11],
+        leftShoulder: [2, 0, -5], rightShoulder: [-2, 0, 4],
+        leftUpperArm: [-6, -6, -48], leftLowerArm: [-12, -78, -30], leftHand: [10, -8, -14],
+        rightUpperArm: [-14, 10, 54], rightLowerArm: [-14, 48, 20], rightHand: [8, 4, 12],
+        rightUpperLeg: [-8, 8, 6], rightLowerLeg: [16, 0, 0], rightFoot: [4, 10, 0],
+        leftUpperLeg: [-2, -2, -5], leftLowerLeg: [3, 0, 0], leftFoot: [0, -6, 0] },
+      { hipsX: 0.048, hipsY: -0.015, hips: [3, 9, 9], spine: [2, -5, -6], chest: [-2, -7, -3.5], neck: [1, 3, 3], head: [2, 5, 10],
+        leftShoulder: [2, 0, -4], rightShoulder: [-2, 0, 4],
+        leftUpperArm: [-6, -6, -50], leftLowerArm: [-12, -74, -28], leftHand: [8, -6, -12],
+        rightUpperArm: [-12, 8, 58], rightLowerArm: [-12, 40, 16],
+        rightUpperLeg: [-7, 7, 5], rightLowerLeg: [14, 0, 0], leftUpperLeg: [-2, -2, -4], leftLowerLeg: [3, 0, 0] },
+      { hipsX: 0.014, hipsY: -0.004, hips: [1, 2, 2], spine: [0, -1, -1.5], head: [1, 1, 4],
+        leftUpperArm: [-2, -2, -64], leftLowerArm: [-6, -34, -12], rightUpperArm: [0, 2, 68], rightLowerArm: [-6, 20, 8] },
+      { hipsX: 0.0, hipsY: 0, head: [0, 0, 3] },
+    ],
+  },
+
+  // 10) BLOW KISS (kiss): 3.0s graceful hand to lips -> blow kiss outward -> warm smile
+  kiss: {
+    dur: 3.0, loop: false, base: BASE_STAND,
+    frames: [
+      { hipsX: 0, hipsY: 0, head: [0, 0, 2] },
+      { hipsX: 0.018, hipsY: -0.004, hips: [0, 3, 2], spine: [1, -2, -2], head: [4, 2, -6],
+        rightShoulder: [-2, 0, -4], rightUpperArm: [-36, 14, 10], rightLowerArm: [-22, 92, 34], rightHand: [8, 12, 16] },
+      { hipsX: 0.024, hipsY: -0.006, hips: [0, 4, 3], spine: [2, -2, -3], head: [7, 2, -8],
+        rightShoulder: [-3, 0, -5], rightUpperArm: [-46, 22, -4], rightLowerArm: [-28, 114, 48], rightHand: [12, 16, 20] },
+      { hipsX: 0.018, hipsY: -0.003, hips: [-1, 2, 1], spine: [-2, -1, -1], chest: [-2, 0, 0], head: [-2, 0, -4],
+        rightShoulder: [-2, 0, -2], rightUpperArm: [-64, 10, 12], rightLowerArm: [-10, 36, 12], rightHand: [-18, 0, 8] },
+      { hipsX: 0.010, hipsY: 0.002, hips: [-1, 1, 0], spine: [-3, 0, 0], chest: [-3, 0, 0], head: [-4, 0, -3],
+        rightShoulder: [-1, 0, 0], rightUpperArm: [-76, 4, 20], rightLowerArm: [-2, 12, 4], rightHand: [-24, 0, 6] },
+      { hipsX: 0.004, hipsY: 0, head: [-1, 0, 0], rightUpperArm: [-34, 4, 48], rightLowerArm: [-8, 26, 10], rightHand: [-6, 0, 4] },
+      { hipsX: 0, hipsY: 0, head: [0, 0, 2] },
+    ],
+  },
+
+  // 11) SWEET HUG (Ani & Nora): genuine chest-to-chest wraparound embrace + shared warm sway
+  hugAni: {
+    dur: 8.5, loop: false, base: BASE_STAND,
+    frames: [
+      { hipsX: 0, hipsY: 0, spine: [2, 0, 0], leftUpperArm: [-18, -10, -52], rightUpperArm: [-18, 10, 52], leftLowerArm: [-8, -28, -8], rightLowerArm: [-8, 28, 8] },
+      { hipsX: 0.0, hipsY: -0.020, hipsZ: 0.015, spine: [10, 0, 2], chest: [8, 0, 2], neck: [6, 4, 6], head: [10, 8, 14],
+        leftShoulder: [8, -6, -4], rightShoulder: [8, 6, 4],
+        leftUpperArm: [-52, -36, -34], leftLowerArm: [-16, -88, -18], leftHand: [6, -12, 10],
+        rightUpperArm: [-52, 36, 34], rightLowerArm: [-16, 88, 18], rightHand: [6, 12, -10],
+        leftUpperLeg: [-4, 0, -3], leftLowerLeg: [6, 0, 0], rightUpperLeg: [-4, 0, 3], rightLowerLeg: [6, 0, 0] },
+      { hipsX: 0.018, hipsY: -0.022, hipsZ: 0.018, hips: [2, 4, 3], spine: [11, -2, 3], chest: [8, -2, 2], neck: [6, 6, 8], head: [11, 10, 16],
+        leftShoulder: [9, -8, -4], rightShoulder: [9, 8, 4],
+        leftUpperArm: [-54, -40, -32], leftLowerArm: [-18, -94, -20], leftHand: [8, -14, 12],
+        rightUpperArm: [-54, 40, 32], rightLowerArm: [-18, 94, 20], rightHand: [8, 14, -12],
+        leftUpperLeg: [-4, 0, -3], leftLowerLeg: [7, 0, 0], rightUpperLeg: [-4, 0, 3], rightLowerLeg: [7, 0, 0] },
+      { hipsX: -0.018, hipsY: -0.022, hipsZ: 0.018, hips: [2, -4, -3], spine: [11, 2, -1], chest: [8, 2, 0], neck: [6, 4, 6], head: [11, 8, 14],
+        leftShoulder: [9, -8, -4], rightShoulder: [9, 8, 4],
+        leftUpperArm: [-54, -40, -32], leftLowerArm: [-18, -94, -20], leftHand: [8, -14, 12],
+        rightUpperArm: [-54, 40, 32], rightLowerArm: [-18, 94, 20], rightHand: [8, 14, -12],
+        leftUpperLeg: [-4, 0, -3], leftLowerLeg: [7, 0, 0], rightUpperLeg: [-4, 0, 3], rightLowerLeg: [7, 0, 0] },
+      { hipsX: 0.010, hipsY: -0.018, hipsZ: 0.014, hips: [1, 2, 2], spine: [9, -1, 2], chest: [7, -1, 1], neck: [5, 5, 7], head: [9, 8, 12],
+        leftShoulder: [8, -6, -4], rightShoulder: [8, 6, 4],
+        leftUpperArm: [-48, -34, -36], leftLowerArm: [-14, -84, -16], leftHand: [6, -10, 10],
+        rightUpperArm: [-48, 34, 36], rightLowerArm: [-14, 84, 16], rightHand: [6, 10, -10] },
+      { hipsX: 0, hipsY: 0, spine: [1, 0, 0], head: [0, 0, 4], leftUpperArm: [-10, -6, -62], rightUpperArm: [-10, 6, 62] },
+    ],
+  },
+  hugNora: {
+    dur: 8.5, loop: false, base: BASE_STAND,
+    frames: [
+      { hipsX: 0, hipsY: 0, spine: [2, 0, 0], leftUpperArm: [-18, -10, -52], rightUpperArm: [-18, 10, 52], leftLowerArm: [-8, -28, -8], rightLowerArm: [-8, 28, 8] },
+      { hipsX: 0.0, hipsY: -0.008, hipsZ: 0.015, spine: [6, 0, -2], chest: [4, 0, -2], neck: [-4, -4, -6], head: [-6, -8, -14],
+        leftShoulder: [8, -6, -3], rightShoulder: [8, 6, 3],
+        leftUpperArm: [-46, -36, -48], leftLowerArm: [-12, -92, -12], leftHand: [6, -12, 10],
+        rightUpperArm: [-46, 36, 48], rightLowerArm: [-12, 92, 12], rightHand: [6, 12, -10] },
+      { hipsX: -0.018, hipsY: -0.010, hipsZ: 0.018, hips: [2, -4, -3], spine: [7, 2, -3], chest: [5, 2, -2], neck: [-4, -6, -8], head: [-7, -10, -16],
+        leftShoulder: [9, -8, -3], rightShoulder: [9, 8, 3],
+        leftUpperArm: [-48, -40, -46], leftLowerArm: [-14, -96, -14], leftHand: [8, -14, 12],
+        rightUpperArm: [-48, 40, 46], rightLowerArm: [-14, 96, 14], rightHand: [8, 14, -12] },
+      { hipsX: 0.018, hipsY: -0.010, hipsZ: 0.018, hips: [2, 4, 3], spine: [7, -2, 1], chest: [5, -2, 0], neck: [-4, -4, -6], head: [-7, -8, -14],
+        leftShoulder: [9, -8, -3], rightShoulder: [9, 8, 3],
+        leftUpperArm: [-48, -40, -46], leftLowerArm: [-14, -96, -14], leftHand: [8, -14, 12],
+        rightUpperArm: [-48, 40, 46], rightLowerArm: [-14, 96, 14], rightHand: [8, 14, -12] },
+      { hipsX: -0.010, hipsY: -0.008, hipsZ: 0.014, hips: [1, -2, -2], spine: [5, 1, -2], chest: [4, 1, -1], neck: [-3, -5, -7], head: [-5, -8, -12],
+        leftShoulder: [8, -6, -3], rightShoulder: [8, 6, 3],
+        leftUpperArm: [-44, -34, -50], leftLowerArm: [-10, -86, -12], leftHand: [6, -10, 10],
+        rightUpperArm: [-44, 34, 50], rightLowerArm: [-10, 86, 12], rightHand: [6, 10, -10] },
+      { hipsX: 0, hipsY: 0, spine: [1, 0, 0], head: [0, 0, -4], leftUpperArm: [-10, -6, -62], rightUpperArm: [-10, 6, 62] },
+    ],
+  },
+
+  // 12) SWEET KISS (Ani & Nora): close lean-in, hand on cheek/shoulder, eyes closed, warm smile afterward
+  sweetKissAni: {
+    dur: 11.5, loop: false, base: BASE_STAND,
+    frames: [
+      { hipsY: 0, spine: [2, 0, 0], head: [4, 0, 4] },
+      { hipsY: -0.015, hipsZ: 0.01, spine: [8, 0, 0], chest: [6, 0, 0], neck: [6, 0, 3], head: [10, 0, 8],
+        leftUpperArm: [-48, -26, -34], leftLowerArm: [-18, -82, -26], leftHand: [8, -10, 12],
+        rightUpperArm: [-24, 16, 56], rightLowerArm: [-10, 64, 16] },
+      { hipsY: -0.036, hipsZ: 0.022, spine: [18, 0, 2], chest: [12, 0, 2], neck: [10, 0, 6], head: [14, 0, 14],
+        leftShoulder: [6, -4, -3], rightShoulder: [4, 4, 3],
+        leftUpperArm: [-56, -30, -28], leftLowerArm: [-22, -92, -32], leftHand: [10, -14, 16],
+        rightUpperArm: [-30, 20, 52], rightLowerArm: [-12, 74, 18] },
+      { hipsY: -0.038, hipsZ: 0.024, hips: [2, 2, 1], spine: [19, -1, 2], chest: [13, -1, 2], neck: [10, 1, 7], head: [15, 1, 15],
+        leftShoulder: [6, -4, -3], rightShoulder: [4, 4, 3],
+        leftUpperArm: [-56, -30, -28], leftLowerArm: [-22, -94, -32], leftHand: [10, -14, 16],
+        rightUpperArm: [-30, 20, 52], rightLowerArm: [-12, 76, 18] },
+      { hipsY: -0.012, hipsZ: 0.008, spine: [6, 0, 0], chest: [4, 0, 0], neck: [4, 0, 2], head: [6, 0, 10],
+        leftUpperArm: [-32, -16, -48], leftLowerArm: [-14, -64, -18],
+        rightUpperArm: [-14, 10, 62], rightLowerArm: [-8, 42, 12] },
+      { hipsY: 0, spine: [1, 0, 0], head: [2, 8, 12], leftUpperArm: [-10, -6, -64], rightUpperArm: [-6, 4, 68] },
+    ],
+  },
+  sweetKissNora: {
+    dur: 11.5, loop: false, base: BASE_STAND,
+    frames: [
+      { hipsY: 0, spine: [2, 0, 0], head: [-4, 0, -4] },
+      { hipsY: 0, hipsZ: 0.01, spine: [4, 0, 0], chest: [2, 0, 0], neck: [-8, 0, -3], head: [-10, 0, -8],
+        rightUpperArm: [-48, 26, 34], rightLowerArm: [-18, 82, 26], rightHand: [8, 10, -12],
+        leftUpperArm: [-24, -16, -56], leftLowerArm: [-10, -64, -16] },
+      { hipsY: 0.008, hipsZ: 0.022, spine: [6, 0, -2], chest: [3, 0, -2], neck: [-14, 0, -6], head: [-18, 0, -14],
+        rightShoulder: [6, 4, 3], leftShoulder: [4, -4, -3],
+        rightUpperArm: [-56, 30, 28], rightLowerArm: [-22, 92, 32], rightHand: [10, 14, -16],
+        leftUpperArm: [-30, -20, -52], leftLowerArm: [-12, -74, -18] },
+      { hipsY: 0.008, hipsZ: 0.024, hips: [2, -2, -1], spine: [6, 1, -2], chest: [3, 1, -2], neck: [-14, -1, -7], head: [-18, -1, -15],
+        rightShoulder: [6, 4, 3], leftShoulder: [4, -4, -3],
+        rightUpperArm: [-56, 30, 28], rightLowerArm: [-22, 94, 32], rightHand: [10, 14, -16],
+        leftUpperArm: [-30, -20, -52], leftLowerArm: [-12, -76, -18] },
+      { hipsY: 0, hipsZ: 0.008, spine: [3, 0, 0], chest: [1, 0, 0], neck: [-6, 0, -2], head: [-6, 0, -8],
+        rightUpperArm: [-32, 16, 48], rightLowerArm: [-14, 64, 18],
+        leftUpperArm: [-14, -10, -62], leftLowerArm: [-8, -42, -12] },
+      { hipsY: 0, spine: [1, 0, 0], head: [-2, -6, -10], rightUpperArm: [-10, 6, 64], leftUpperArm: [-6, -4, -68] },
+    ],
+  },
+};
+
+function clipBoneDeg(clip, fi, n) {
+  const f = clip.frames[fi];
+  if (f && f[n]) return f[n];
+  if (clip.base && clip.base[n]) return clip.base[n];
+  return [0, 0, 0];
+}
+function clipHips(clip, fi, prop) {
+  const f = clip.frames[fi];
+  if (f && typeof f[prop] === "number") return f[prop];
+  return 0;
+}
+
+// Evaluate a clip at normalized phase p in [0, 1) (loop) or [0, 1] (one-shot) using Catmull-Rom cubic splines
+function evalClipInto(clip, phase, target, weight = 1, mirrorX = false) {
+  const N = clip.frames.length;
+  if (!N) return;
+  let pos, i0, i1, i2, i3, u;
+  if (clip.loop) {
+    const p = ((phase % 1) + 1) % 1;
+    pos = p * N;
+    i1 = Math.floor(pos) % N;
+    u = pos - Math.floor(pos);
+    i0 = (i1 - 1 + N) % N;
+    i2 = (i1 + 1) % N;
+    i3 = (i1 + 2) % N;
+  } else {
+    const p = clamp(phase, 0, 1);
+    pos = p * (N - 1);
+    i1 = Math.min(N - 2, Math.floor(pos));
+    u = pos - i1;
+    i0 = Math.max(0, i1 - 1);
+    i2 = Math.min(N - 1, i1 + 1);
+    i3 = Math.min(N - 1, i1 + 2);
+  }
+  const hx = catmullRomScalar(clipHips(clip, i0, "hipsX"), clipHips(clip, i1, "hipsX"), clipHips(clip, i2, "hipsX"), clipHips(clip, i3, "hipsX"), u) * (mirrorX ? -1 : 1);
+  const hy = catmullRomScalar(clipHips(clip, i0, "hipsY"), clipHips(clip, i1, "hipsY"), clipHips(clip, i2, "hipsY"), clipHips(clip, i3, "hipsY"), u);
+  const hz = catmullRomScalar(clipHips(clip, i0, "hipsZ"), clipHips(clip, i1, "hipsZ"), clipHips(clip, i2, "hipsZ"), clipHips(clip, i3, "hipsZ"), u);
+  target.hipsX = lerp(target.hipsX || 0, hx, weight);
+  target.hipsY = lerp(target.hipsY || 0, hy, weight);
+  target.hipsZ = lerp(target.hipsZ || 0, hz, weight);
+
+  for (const n of BONES) {
+    const b0 = clipBoneDeg(clip, i0, n), b1 = clipBoneDeg(clip, i1, n), b2 = clipBoneDeg(clip, i2, n), b3 = clipBoneDeg(clip, i3, n);
+    const rx = D(catmullRomScalar(b0[0], b1[0], b2[0], b3[0], u));
+    const ry = D(catmullRomScalar(b0[1], b1[1], b2[1], b3[1], u));
+    const rz = D(catmullRomScalar(b0[2], b1[2], b2[2], b3[2], u));
+    const tb = target.bones[n];
+    tb.x = lerp(tb.x, rx, weight);
+    tb.y = lerp(tb.y, ry, weight);
+    tb.z = lerp(tb.z, rz, weight);
+  }
+}
+
+/* =============================================================================
+ *  Expressive Facial Expression Controller (VRM 0.x + VRM 1.0, spring-damped)
+ * ========================================================================== */
+const FACE_MODES = ["auto", "happy", "wink", "shy", "kissy"];
+const FACE_LABELS = { auto: "Auto", happy: "Happy", wink: "Wink", shy: "Shy", kissy: "Kissy" };
+let faceMode = "auto";
+
+const EXPR_ALIASES = {
+  happy:     ["happy", "joy"],
+  relaxed:   ["relaxed", "fun"],
+  surprised: ["surprised", "Surprised"],
+  blink:     ["blink"],
+  blinkL:    ["blinkLeft", "blink_l"],
+  blinkR:    ["blinkRight", "blink_r"],
+  ou:        ["ou", "u"],
+  oh:        ["oh", "o"],
+  aa:        ["aa", "a"],
+};
+const EXPR_MAP_CACHE = new WeakMap();
+function resolveExprMap(em) {
+  if (EXPR_MAP_CACHE.has(em)) return EXPR_MAP_CACHE.get(em);
+  const map = {};
+  const has = (n) => { try { return em.getExpression ? !!em.getExpression(n) : true; } catch (e) { return false; } };
+  for (const k in EXPR_ALIASES) {
+    map[k] = EXPR_ALIASES[k].find(has) || null;
+  }
+  EXPR_MAP_CACHE.set(em, map);
+  return map;
+}
+function setFaceMode(m) {
+  faceMode = FACE_MODES.includes(m) ? m : "auto";
+  const b = $("faceBtn");
+  if (b) { b.textContent = "Face: " + FACE_LABELS[faceMode]; b.classList.toggle("on", faceMode !== "auto"); }
+  if (typeof mrMenu !== "undefined" && mrMenu) mrMenu.dirty = true;
+}
+function cycleFaceMode() {
+  const i = FACE_MODES.indexOf(faceMode);
+  setFaceMode(FACE_MODES[(i + 1) % FACE_MODES.length]);
+  toast("Expression: " + FACE_LABELS[faceMode] + " ✦");
+}
+
+Girl.prototype.updateFace = function (t, dt) {
+  if (!this.face) {
+    this.face = { happy: 0.2, relaxed: 0.15, surprised: 0, blink: 0, blinkL: 0, blinkR: 0, oh: 0, ou: 0, aa: 0 };
+  }
+  const F = this.face;
+  const alive = typeof realism === "undefined" || realism.alive;
+  const seed = this.id === "nora" ? 2.4 : 0.7;
+
+  // 1) Base soft warm enjoyment expression by pose / duo / action
+  let happy = alive ? 0.22 + 0.08 * Math.sin(t * 0.5 + seed) : 0.12;
+  let relaxed = alive ? 0.16 + 0.07 * Math.sin(t * 0.35 + seed + 1) : 0.08;
+  let surprised = 0, blink = 0, blinkL = 0, blinkR = 0, oh = 0, ou = 0, aa = 0;
+
+  if (this.currentPose === "dance") { happy = 0.68; relaxed = 0.24; }
+  else if (this.currentPose === "walk") { happy = 0.35; relaxed = 0.2; }
+  else if (this.currentPose === "cobra" || this.currentPose === "savasana") { happy = 0.32; relaxed = 0.42; }
+  else if (this.currentPose === "backrub") { happy = 0.5; relaxed = 0.6; blink = Math.max(blink, 0.9); }
+  else if (this.currentPose === "sidesleep" || this.currentPose === "backsleep") { happy = 0.2; relaxed = 0.62; blink = Math.max(blink, 0.98); }
+
+  // Duo enjoyment expressions
+  if (typeof duo !== "undefined" && duo.name) {
+    const tt = duoT();
+    if (duo.name === "hug") {
+      const k = ramp(tt, 0.5, 1.8) * (1 - ramp(tt, 7.2, 8.4));
+      happy = lerp(happy, 0.82, k); relaxed = lerp(relaxed, 0.58, k); blink = Math.max(blink, 0.86 * k);
+    } else if (duo.name === "sweetKiss") {
+      const kiss = ramp(tt, 2.2, 3.2) * (1 - ramp(tt, 6.6, 7.5));
+      const after = ramp(tt, 6.8, 7.8) * (1 - ramp(tt, 10.2, 11.4));
+      relaxed = Math.max(relaxed, 0.68 * kiss); blink = Math.max(blink, 0.95 * kiss); ou = Math.max(ou, 0.32 * kiss);
+      happy = Math.max(happy, 0.85 * after);
+    } else if (duo.name === "slowTease") {
+      happy = 0.48; relaxed = 0.52;
+    } else if (duo.name === "syncDance") {
+      happy = 0.72; relaxed = 0.25;
+    } else if (duo.name === "whisper") {
+      happy = 0.58; relaxed = 0.35;
+    } else if (duo.name === "photoshoot") {
+      happy = 0.72; blinkL = Math.max(blinkL, Math.sin(tt * 1.4) > 0.75 ? 0.9 : 0);
+    }
+  }
+
+  // Action enjoyment expressions
+  if (this.action) {
+    const a = this.action, dur = ACTION_DUR[a.name] || 3, p = clamp((t - a.start) / dur, 0, 1);
+    const e = this.envelope(p, 0.15, 0.8);
+    if (a.name === "hairFlip") { happy = Math.max(happy, 0.62 * e); relaxed = Math.max(relaxed, 0.42 * e); this.blushLevel.target = Math.max(this.blushLevel.target, 0.48 * e); }
+    else if (a.name === "flirtPose") {
+      happy = Math.max(happy, 0.75 * e);
+      if (p > 0.22 && p < 0.52) blinkL = Math.max(blinkL, smooth(Math.sin(((p - 0.22) / 0.30) * Math.PI)) * 0.95);
+    } else if (a.name === "kiss") {
+      if (p < 0.52) { relaxed = Math.max(relaxed, 0.5 * e); blink = Math.max(blink, 0.65 * e); ou = Math.max(ou, 0.42 * e); }
+      else { happy = Math.max(happy, 0.84 * e); }
+    } else if (a.name === "wave") { happy = Math.max(happy, 0.72 * e); }
+    else if (a.name === "stretch") { relaxed = Math.max(relaxed, 0.65 * e); blink = Math.max(blink, 0.55 * e); }
+  }
+
+  // 2) Touch zone enjoyment reactions (laser touch OR 3D hand collision)
+  if (this.reaction) {
+    const r = this.reaction, tt = t - r.start, p = clamp(tt / REACT_DUR, 0, 1);
+    const e = this.envelope(p, 0.12, 0.72);
+    switch (r.name) {
+      case "touchHead":
+      case "headPat":
+      case "tapHead":
+        // warm happy closed-eye smile + gentle head lean
+        happy = Math.max(happy, 0.92 * e);
+        relaxed = Math.max(relaxed, 0.68 * e);
+        blink = Math.max(blink, 0.88 * e);
+        break;
+      case "touchFace":
+      case "compliment":
+        // rosy smile + cute wink morphing into shy joyful grin
+        happy = Math.max(happy, 0.88 * e);
+        relaxed = Math.max(relaxed, 0.38 * e);
+        if (tt < 1.1) blinkL = Math.max(blinkL, smooth(Math.sin((tt / 1.1) * Math.PI)) * 0.94);
+        break;
+      case "touchHands":
+        // bright affectionate smile
+        happy = Math.max(happy, 0.88 * e);
+        relaxed = Math.max(relaxed, 0.32 * e);
+        break;
+      case "touchWaist":
+      case "flirt":
+        // playful surprised -> giggling smile + cheeky wink
+        if (tt < 0.38) { surprised = Math.max(surprised, smooth(tt / 0.18) * 0.72); oh = Math.max(oh, 0.25); }
+        else {
+          const g2 = this.envelope(clamp((tt - 0.3) / (REACT_DUR - 0.3), 0, 1), 0.15, 0.72);
+          happy = Math.max(happy, 0.92 * g2);
+          relaxed = Math.max(relaxed, 0.35 * g2);
+          if (tt < 1.4) blinkR = Math.max(blinkR, smooth(Math.sin(((tt - 0.38) / 1.02) * Math.PI)) * 0.92);
+        }
+        break;
+      case "touchLegs":
+      case "tapBody":
+        // cute surprised "oh!" -> laughing happy grin
+        if (tt < 0.45) {
+          const s2 = smooth(Math.sin((tt / 0.45) * Math.PI));
+          surprised = Math.max(surprised, 0.82 * s2);
+          oh = Math.max(oh, 0.45 * s2);
+        } else {
+          const g2 = this.envelope(clamp((tt - 0.38) / (REACT_DUR - 0.38), 0, 1), 0.12, 0.72);
+          happy = Math.max(happy, 0.96 * g2);
+          relaxed = Math.max(relaxed, 0.42 * g2);
+          aa = Math.max(aa, 0.28 * g2);
+        }
+        break;
+    }
+  }
+
+  if (this.reaction && this.currentPose === "backrub") {
+    const rr = this.reaction, ee = this.envelope(clamp((t - rr.start) / REACT_DUR, 0, 1), 0.15, 0.7);
+    happy = Math.max(happy, 0.78 * ee); relaxed = Math.max(relaxed, 0.85 * ee); blink = Math.max(blink, 0.96 * ee);
+  } else if (this.reaction && (this.currentPose === "sidesleep" || this.currentPose === "backsleep")) {
+    const ee = this.envelope(clamp((t - this.reaction.start) / REACT_DUR, 0, 1), 0.15, 0.7);
+    happy = Math.max(happy, 0.45 * ee); relaxed = Math.max(relaxed, 0.7); blink = Math.max(blink, 0.9);
+  }
+
+  // 3) Face preset override (when user locks Happy / Wink / Shy / Kissy)
+  if (faceMode === "happy") { happy = 0.66; relaxed = 0.10; }
+  else if (faceMode === "wink") { happy = 0.68; blinkL = 0.95; }
+  else if (faceMode === "shy") { happy = 0.52; relaxed = 0.32; this.blushLevel.target = Math.max(this.blushLevel.target, 0.85); }
+  else if (faceMode === "kissy") { relaxed = 0.62; blink = 0.82; ou = 0.52; this.blushLevel.target = Math.max(this.blushLevel.target, 0.55); }
+
+  // Combine with automatic blink pulse (suppress auto-blink if winking or already closed-eye)
+  const autoBlink = (blink > 0.35 || blinkL > 0.35 || blinkR > 0.35) ? 0 : (this.blinkValue || 0);
+  const targetBlink = Math.max(blink, autoBlink);
+
+  // Spring-damped smooth interpolation
+  const kf = 1 - Math.exp(-9.5 * dt);
+  const kb = 1 - Math.exp(-22 * dt);
+  F.happy     = lerp(F.happy, happy, kf);
+  F.relaxed   = lerp(F.relaxed, relaxed, kf);
+  F.surprised = lerp(F.surprised, surprised, 1 - Math.exp(-14 * dt));
+  F.blink     = lerp(F.blink, targetBlink, kb);
+  F.blinkL    = lerp(F.blinkL, blinkL, kb);
+  F.blinkR    = lerp(F.blinkR, blinkR, kb);
+  F.oh        = lerp(F.oh, oh, 1 - Math.exp(-12 * dt));
+  F.ou        = lerp(F.ou, ou, 1 - Math.exp(-10 * dt));
+  F.aa        = lerp(F.aa, aa, 1 - Math.exp(-12 * dt));
+
+  // Placeholder eyes & blush
+  const eyeSq = Math.max(F.blink, F.blinkL * 0.5 + F.blinkR * 0.5);
+  this.blinkTargets.forEach(e => e.scale.y = 1 - eyeSq * 0.92);
+
+  const v = this.activeVRM();
+  const em = v && v.expressionManager;
+  if (!em) return;
+  const M = resolveExprMap(em);
+  const set = (k, val) => { const n = M[k]; if (n) { try { em.setValue(n, clamp(val, 0, 1)); } catch (e) {} } };
+  set("happy", F.happy);
+  set("relaxed", F.relaxed);
+  if (M.surprised) set("surprised", F.surprised);
+  // Avoid double-driving blink + blinkL/blinkR at the same time
+  if (F.blinkL > 0.04 || F.blinkR > 0.04) {
+    set("blink", 0);
+    set("blinkL", Math.max(F.blink, F.blinkL));
+    set("blinkR", Math.max(F.blink, F.blinkR));
+  } else {
+    set("blink", F.blink);
+    if (M.blinkL) set("blinkL", 0);
+    if (M.blinkR) set("blinkR", 0);
+  }
+  // Only apply subtle expression mouth shapes when NOT actively lip-syncing
+  const speaking = !!(this.lip && (this.lip.active || this.lip.level > 0.02));
+  if (!speaking) {
+    if (F.ou > 0.01) set("ou", F.ou);
+    else if (F.oh > 0.01) set("oh", F.oh);
+    else if (F.aa > 0.01) set("aa", F.aa);
+  }
+};
+
 const ani = new Girl({ id: "ani", name: "Ani", outfits: ANI_OUTFITS, lines: ANI_LINES, audio: ANI_AUDIO, bubbleId: "bubbleAni", make: makeAniModel, glow: 0xff4f9a });
 const nora = new Girl({ id: "nora", name: "Nora", outfits: NORA_OUTFITS, lines: NORA_LINES, audio: NORA_AUDIO, bubbleId: "bubbleNora", make: makeNoraModel, glow: 0xd9b978 });
 const GIRLS = { ani, nora };
@@ -2765,28 +3633,29 @@ function updateDuo(t, dt) {
         break;
       }
       case "slowTease": {
-        // close, angled slightly away from each other so shoulders face viewer-ish, slow sway
-        const k = ramp(tt, 0, 1.6);
-        const turnA = Math.sin(t * 0.42) * 16, turnN = Math.sin(t * 0.42 + 0.8) * 16;
-        setChor(A, 0.2 * k, 0.02 * k, (-22 + turnA) * k); setChor(N, -0.2 * k, -0.02 * k, (22 - turnN) * k);
-        A.duoOverlay = () => slowTeasePose(A, t, 0, k, +1);
-        N.duoOverlay = () => slowTeasePose(N, t, Math.PI, k, -1);
+        const k = ramp(tt, 0, 1.4);
+        const turnA = Math.sin(t * 0.42) * 14, turnN = Math.sin(t * 0.42 + 0.8) * 14;
+        setChor(A, 0.16 * k, 0.02 * k, (-18 + turnA) * k); setChor(N, -0.16 * k, -0.02 * k, (18 - turnN) * k);
+        A.duoOverlay = () => { evalClipInto(ANIM_CLIPS.slowTease, t / ANIM_CLIPS.slowTease.dur, A.target, k); };
+        N.duoOverlay = () => { evalClipInto(ANIM_CLIPS.slowTease, (t + 3.2) / ANIM_CLIPS.slowTease.dur, N.target, k, true); };
         break;
       }
       case "hug": {
-        const k = ramp(tt, 0.3, 1.8);
-        setChor(A, 0.31 * k, 0, 76 * k); setChor(N, -0.31 * k, 0, -76 * k);
-        A.duoOverlay = () => hugPose(A, k, +1);
-        N.duoOverlay = () => hugPose(N, k, -1);
-        A.blushLevel.target = 0.55 * k; N.blushLevel.target = 0.5 * k;
+        const k = ramp(tt, 0.25, 1.5) * (1 - ramp(tt, 7.3, 8.4));
+        setChor(A, 0.395 * k, 0, 88 * k); setChor(N, -0.395 * k, 0, -88 * k);
+        A.duoOverlay = () => { evalClipInto(ANIM_CLIPS.hugAni, tt / ANIM_CLIPS.hugAni.dur, A.target, k); };
+        N.duoOverlay = () => { evalClipInto(ANIM_CLIPS.hugNora, tt / ANIM_CLIPS.hugNora.dur, N.target, k); };
+        A.blushLevel.target = 0.65 * k; N.blushLevel.target = 0.6 * k;
         break;
       }
       case "sweetKiss": {
-        const k = ramp(tt, 0.2, 1.8);                      // step close & face each other
-        const kiss = ramp(tt, 2.2, 3.2) * (1 - ramp(tt, 6.6, 7.5)); // lingering kiss window
-        setChor(A, 0.36 * k, 0, 90 * k); setChor(N, -0.36 * k, 0, -90 * k);
-        A.duoOverlay = () => kissPose(A, k, kiss, +1);
-        N.duoOverlay = () => kissPose(N, k, kiss, -1);
+        const k = ramp(tt, 0.2, 1.6) * (1 - ramp(tt, 10.2, 11.4));
+        const kiss = ramp(tt, 2.2, 3.2) * (1 - ramp(tt, 6.6, 7.5));
+        setChor(A, 0.385 * k, 0, 90 * k); setChor(N, -0.385 * k, 0, -90 * k);
+        A.duoOverlay = () => { evalClipInto(ANIM_CLIPS.sweetKissAni, tt / ANIM_CLIPS.sweetKissAni.dur, A.target, k); };
+        N.duoOverlay = () => { evalClipInto(ANIM_CLIPS.sweetKissNora, tt / ANIM_CLIPS.sweetKissNora.dur, N.target, k); };
+        A.blushLevel.target = Math.max(A.blushLevel.target, 0.8 * Math.max(k * 0.5, kiss));
+        N.blushLevel.target = Math.max(N.blushLevel.target, 0.75 * Math.max(k * 0.5, kiss));
         break;
       }
       case "photoshoot": {
@@ -2982,8 +3851,9 @@ function setEditing(id) {
  *  Touch handling (which girl + which zone)
  * ========================================================================== */
 function handleTouch(g, zone, side) {
+  const duoCtx = duo.name;
   if (duo.name) endDuo(true);
-  g.touchZone(zone, side);
+  g.touchZone(zone, side, duoCtx);
   if (roomMode === "duo") {
     const o = other(g);
     if (Math.random() < 0.4) {
@@ -3426,6 +4296,7 @@ function animate(time, frame) {
     const v = g.activeVRM();
     applyCustomPose(g);   // custom held pose overrides animation BEFORE vrm.update copies normalized -> raw bones
     g.applyHumanDetails(t, dt);
+    g.updateFace(t, dt);
     g.updateLipSync(t, dt);
     if (v) { try { handSpringImpulse(v, dt); } catch (e) {} v.update(dt); }
     g.updateBubble();
@@ -4060,10 +4931,15 @@ function solidUpdateContacts(dt) {
     const near = pts.filter(p => p.y < Math.max(0.42, lowest + 0.32) || p.n === "hips" || p.n === "spine" || p.n === "chest");
     let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
     for (const p of near) { minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x); minZ = Math.min(minZ, p.z); maxZ = Math.max(maxZ, p.z); }
+    // lying poses (incl. cozy backrub / side sleep / back sleep) spread the whole body on the floor:
+    // use every sampled bone for the footprint and allow a longer contact patch
+    const lyingNow = LYING_POSES.has(g.currentPose);
+    if (lyingNow) { minX = Infinity; maxX = -Infinity; minZ = Infinity; maxZ = -Infinity; for (const p of pts) { minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x); minZ = Math.min(minZ, p.z); maxZ = Math.max(maxZ, p.z); } }
     const hips = pts.find(p => p.n === "hips") || pts[0];
     const tx = (minX + maxX) / 2, tz = (minZ + maxZ) / 2;
-    const tsx = clamp((maxX - minX) + 0.46, 0.5, 1.9);
-    const tsz = clamp((maxZ - minZ) + 0.46, 0.5, 2.2);
+    const capX = lyingNow ? 2.4 : 1.9, capZ = lyingNow ? 2.6 : 2.2;
+    const tsx = clamp((maxX - minX) + (lyingNow ? 0.5 : 0.46), 0.5, capX);
+    const tsz = clamp((maxZ - minZ) + (lyingNow ? 0.5 : 0.46), 0.5, capZ);
     if (!C.init) { C.cx = tx; C.cz = tz; C.sx = tsx; C.sz = tsz; C.init = true; }
     C.cx = lerp(C.cx, tx, k); C.cz = lerp(C.cz, tz, k); C.sx = lerp(C.sx, tsx, k); C.sz = lerp(C.sz, tsz, k);
     m.position.set(C.cx, 0.002, C.cz);
@@ -4705,6 +5581,7 @@ function setAlive(on) {
   b.classList.toggle("on", realism.alive);
 }
 $("aliveBtn").addEventListener("click", () => setAlive(!realism.alive));
+$("faceBtn") && $("faceBtn").addEventListener("click", cycleFaceMode);
 
 
 /* =============================================================================
@@ -4968,21 +5845,7 @@ Girl.prototype.applyHumanDetails = function (t, dt) {
       b.rotation.z = lerp(b.rotation.z, sgn * D(tz), 1 - Math.exp(-6 * dt));
       if (thumb && !meta) b.rotation.y = lerp(b.rotation.y, (left ? 1 : -1) * D(10), 1 - Math.exp(-6 * dt));
     }
-    // expressions: soft smile, occasional relaxed eyes, wink during flirt
-    const em = v.expressionManager;
-    if (em) {
-      const alive = typeof realism === "undefined" || realism.alive;
-      const smileT = alive ? (H.smileTarget || 0) : 0;
-      H.smileCur = lerp(H.smileCur || 0, smileT, 1 - Math.exp(-3 * dt));
-      try {
-        const has = (n) => !em.getExpression || !!em.getExpression(n);
-        if (has("happy")) em.setValue("happy", Math.min(0.7, H.smileCur * 0.7));
-        if (has("relaxed")) em.setValue("relaxed", 0.12 + 0.1 * Math.sin(t * 0.3 + H.seed));
-        const winkName = "blinkLeft";
-        if (H.wink > 0.5 && has(winkName)) em.setValue(winkName, Math.min(1, (H.wink - 0.5) * 2));
-      } catch (e) {}
-      H.wink = 0;
-    }
+    // facial expressions are driven cleanly by g.updateFace(t, dt)
   }
 };
 
@@ -5092,7 +5955,7 @@ function mrStateSig() {
   const g = E();
   return JSON.stringify([roomMode, editing, duo.name, mrMenu.tab, mrMenu.outfitPage, mrMenu.hoverKey,
     ani.currentPose, nora.currentPose, g.currentOutfit, g.vrmSlots.map(s => s ? 1 : 0), g._loadingSlots ? [...g._loadingSlots] : [],
-    grab.on, grab.handlesVisible, !!(g.custom && g.custom.locked), realism.bounce, realism.alive, placement.scale.toFixed(2), placedInAR, mrMenu.repositionArmed, voiceOn, SOLID.preset]);
+    grab.on, grab.handlesVisible, !!(g.custom && g.custom.locked), realism.bounce, realism.alive, placement.scale.toFixed(2), placedInAR, mrMenu.repositionArmed, voiceOn, SOLID.preset, faceMode]);
 }
 function mrDraw() {
   const ctx = mrMenu.ctx, W = mrMenu.W, H = mrMenu.H;
@@ -5171,8 +6034,8 @@ function mrDraw() {
       { key: "duo:whisper", label: "🤫 Whisper", on: duo.name === "whisper", action: () => startDuo("whisper") },
       { key: "duo:doubleKiss", label: "😘 Double Kiss", on: duo.name === "doubleKiss", action: () => startDuo("doubleKiss") },
       { key: "duo:stop", label: "↺ Reset Together", action: () => startDuo("stop") },
-    ], 4, top + 20);
-    const y2 = top + 20 + 2 * 106 + 16;
+    ], 4, top + 20, 86, 12);
+    const y2 = top + 20 + 2 * 98 + 12;
     ctx.fillStyle = g.id === "nora" ? "#d9b978" : "#ff8fc0"; ctx.font = "700 28px system-ui, sans-serif"; ctx.textAlign = "left";
     ctx.fillText(g.name.toUpperCase() + " · POSES & ACTIONS", 32, y2);
     grid([
@@ -5184,14 +6047,19 @@ function mrDraw() {
       { key: "act:flirtPose", label: "💁‍♀️ Flirt Sway", action: soloAct("flirtPose") },
       { key: "act:wave", label: "Wave", action: soloAct("wave") },
       { key: "act:stretch", label: "Stretch", action: soloAct("stretch") },
-    ], 4, y2 + 16);
-    const y3 = y2 + 16 + 2 * 106 - 6;
+    ], 4, y2 + 14, 86, 12);
+    const y3 = y2 + 14 + 2 * 98 - 4;
     grid([
       { key: "pose:cobra", label: "🐍 Cobra Lounge", on: g.currentPose === "cobra", action: soloPose("cobra") },
       { key: "pose:catcow", label: "🐈 Cat-Cow", on: g.currentPose === "catcow", action: soloPose("catcow") },
       { key: "pose:downdog", label: "🐕 Downward Dog", on: g.currentPose === "downdog", action: soloPose("downdog") },
       { key: "pose:savasana", label: "🌙 Back Lounge", on: g.currentPose === "savasana", action: soloPose("savasana") },
-    ], 4, y3, 72);
+    ], 4, y3, 58, 10);
+    grid([
+      { key: "pose:backrub", label: "💆 Backrub", on: g.currentPose === "backrub", action: soloPose("backrub") },
+      { key: "pose:sidesleep", label: "😴 Side Sleep", on: g.currentPose === "sidesleep", action: soloPose("sidesleep") },
+      { key: "pose:backsleep", label: "💤 Back Sleep", on: g.currentPose === "backsleep", action: soloPose("backsleep") },
+    ], 3, y3 + 66, 58, 10);
   } else if (mrMenu.tab === "outfits") {
     const per = 6;
     const pages = Math.ceil(g.OUTFITS.length / per);
@@ -5231,9 +6099,8 @@ function mrDraw() {
       { key: "phys:200", label: "Bouncy", on: realism.bounce === 200, action: () => setBounce(200) },
     ], 4, y2 + 16);
     const y3 = y2 + 16 + 106 + 10;
-    btn("alive", realism.alive ? "Breathe & Blink: On" : "Breathe & Blink: Off", 30, y3, 560, 86, { on: realism.alive, action: () => setAlive(!realism.alive) });
-    ctx.fillStyle = "rgba(255,255,255,0.6)"; ctx.font = "500 28px system-ui, sans-serif"; ctx.textAlign = "left";
-    ctx.fillText(`Bounce ${realism.bounce}%`, 620, y3 + 44);
+    btn("alive", realism.alive ? "Breathe & Blink: On" : "Breathe & Blink: Off", 30, y3, 580, 86, { on: realism.alive, action: () => setAlive(!realism.alive) });
+    btn("face", "Face: " + FACE_LABELS[faceMode], 624, y3, W - 654, 86, { on: faceMode !== "auto", action: () => cycleFaceMode() });
   } else if (mrMenu.tab === "room") {
     ctx.fillStyle = "#d9b978"; ctx.font = "700 28px system-ui, sans-serif"; ctx.textAlign = "left";
     ctx.fillText(`ROOM · scale ${placement.scale.toFixed(2)}x`, 32, top + 4);
