@@ -293,7 +293,7 @@ const AUDIO_VOLUME = 1.0;
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
+import { VRMLoaderPlugin, VRMUtils, VRMSpringBoneCollider, VRMSpringBoneColliderShapeSphere } from "@pixiv/three-vrm";
 
 const D = THREE.MathUtils.degToRad;
 const clamp = THREE.MathUtils.clamp;
@@ -1354,6 +1354,7 @@ async loadVRM(url, slotIndex, sourceLabel, revoke = false) {
     this.vrmSlots[slotIndex] = { vrm, source: sourceLabel };
     rememberSpringBaseline(vrm); applyBounceToVRM(vrm);
     try { solidMaterialPass(vrm.scene); } catch (e) { console.warn("solid pass", e); }
+    try { handSpringRegister(vrm); } catch (e) { console.warn("hand spring", e); }
     this.refreshModelVisibility();
     this.syncLingerie();
     updateOutfitUI();
@@ -3426,7 +3427,7 @@ function animate(time, frame) {
     applyCustomPose(g);   // custom held pose overrides animation BEFORE vrm.update copies normalized -> raw bones
     g.applyHumanDetails(t, dt);
     g.updateLipSync(t, dt);
-    if (v) v.update(dt);
+    if (v) { try { handSpringImpulse(v, dt); } catch (e) {} v.update(dt); }
     g.updateBubble();
     // glow ring follows the girl
     const wp = new THREE.Vector3(); g.mover.getWorldPosition(wp);
@@ -3439,6 +3440,7 @@ function animate(time, frame) {
   updateHandlePositions();
   solidUpdateContacts(dt);
   updateXRHands(dt);
+  updateHandSprings(dt);
   updateMRMenu(frame);
   if (renderer.xr.isPresenting) updateHitTest(frame);
   else controls.update();
@@ -4351,6 +4353,126 @@ function updateXRHands(dt) {
       }
     } else if (!hit && prev.length() < 0.004) {
       hand.userData.touching = null;
+    }
+  }
+}
+
+
+/* =============================================================================
+ *  3D controller hands -> VRM spring bones (hair, pigtails, skirts, ribbons)
+ * ========================================================================== */
+const HANDSPRING = {
+  hands: {},            // side -> { proxy, collider, group, prev: Vector3, vel: Vector3, active }
+  registered: new WeakSet(),
+  sim: null,            // optional { left: Vector3|null, right: Vector3|null } for testing
+  PARK: new THREE.Vector3(0, -999, 0),
+  RADIUS: 0.085,
+  RANGE: 0.22,
+};
+for (const side of ["left", "right"]) {
+  const proxy = new THREE.Object3D();
+  proxy.name = "HandSpringProxy_" + side;
+  proxy.position.copy(HANDSPRING.PARK);
+  scene.add(proxy);
+  const collider = new VRMSpringBoneCollider(new VRMSpringBoneColliderShapeSphere({ radius: HANDSPRING.RADIUS }));
+  proxy.add(collider);
+  HANDSPRING.hands[side] = { proxy, collider, group: { colliders: [collider] }, prev: HANDSPRING.PARK.clone(), vel: new THREE.Vector3(), active: false };
+}
+
+function handSpringRegister(vrm) {
+  const mgr = vrm && vrm.springBoneManager;
+  if (!mgr || !mgr.joints || HANDSPRING.registered.has(mgr)) return 0;
+  let n = 0;
+  for (const j of mgr.joints) {
+    if (!Array.isArray(j.colliderGroups)) continue;
+    for (const side of ["left", "right"]) {
+      const grp = HANDSPRING.hands[side].group;
+      if (!j.colliderGroups.includes(grp)) j.colliderGroups.push(grp);
+    }
+    n++;
+  }
+  HANDSPRING.registered.add(mgr);
+  return n;
+}
+function handSpringRegisterAll() {
+  for (const g of [ani, nora]) for (const s of g.vrmSlots) if (s && s.vrm) handSpringRegister(s.vrm);
+}
+
+const _hsP = new THREE.Vector3();
+function handSpringWorldPos(side, out) {
+  if (HANDSPRING.sim && HANDSPRING.sim[side]) return out.copy(HANDSPRING.sim[side]);
+  if (!renderer.xr.isPresenting) return null;
+  for (const grip of [renderer.xr.getControllerGrip(0), renderer.xr.getControllerGrip(1)]) {
+    const hand = grip.userData.hand;
+    if (!hand || hand.userData.side !== side || !hand.visible) continue;
+    hand.updateWorldMatrix(true, false);
+    // palm center, nudged toward the fingertips so brushes feel natural
+    hand.getWorldPosition(out);
+    const tip = hand.userData.fingers && hand.userData.fingers.middle && hand.userData.fingers.middle.joints[0];
+    if (tip) { tip.getWorldPosition(_hsP); out.lerp(_hsP, 0.45); }
+    return out;
+  }
+  return null;
+}
+
+// Runs once per frame BEFORE any vrm.update(dt)
+function updateHandSprings(dt) {
+  const enabled = realism.bounce > 0 && dt > 0;
+  const pos = new THREE.Vector3();
+  for (const side of ["left", "right"]) {
+    const H = HANDSPRING.hands[side];
+    const p = enabled ? handSpringWorldPos(side, pos) : null;
+    if (!p) {
+      H.proxy.position.copy(HANDSPRING.PARK);
+      H.prev.copy(HANDSPRING.PARK);
+      H.vel.set(0, 0, 0);
+      H.active = false;
+    } else {
+      if (!H.active || H.prev.y < -500 || H.prev.distanceTo(p) > 1.5) { H.prev.copy(p); H.vel.set(0, 0, 0); }
+      else H.vel.subVectors(p, H.prev).divideScalar(dt);
+      if (!Number.isFinite(H.vel.x + H.vel.y + H.vel.z)) H.vel.set(0, 0, 0);
+      H.vel.clampLength(0, 6);
+      H.prev.copy(p);
+      H.proxy.position.copy(p);
+      H.active = true;
+    }
+    H.proxy.updateMatrixWorld(true);
+  }
+}
+
+const _hjA = new THREE.Vector3(), _hjB = new THREE.Vector3(), _hjD = new THREE.Vector3(), _hjL = new THREE.Vector3();
+function handSpringImpulse(vrm, dt) {
+  const mgr = vrm && vrm.springBoneManager;
+  if (!mgr || !mgr.joints || realism.bounce <= 0) return;
+  const scale = Math.min(2, realism.bounce / 100);
+  for (const side of ["left", "right"]) {
+    const H = HANDSPRING.hands[side];
+    if (!H.active) continue;
+    const speed = H.vel.length();
+    if (speed < 0.25) continue;
+    for (const j of mgr.joints) {
+      if (!j._prevTail || !j.bone) continue;
+      // tail world position ~ child bone (or bone position for safety)
+      const tailObj = j.child || j.bone;
+      tailObj.getWorldPosition(_hjA);
+      const d = _hjA.distanceTo(H.proxy.position);
+      if (d > HANDSPRING.RANGE) continue;
+      const falloff = 1 - d / HANDSPRING.RANGE;
+      // world impulse along hand velocity, scaled by speed, falloff and bounce setting
+      _hjD.copy(H.vel).multiplyScalar(Math.min(1, speed / 2.0) * falloff * falloff * 0.05 * scale * Math.min(1, dt * 72));
+      _hjD.clampLength(0, 0.018);
+      // convert world delta into the joint's center space (prevTail lives in center space)
+      const center = j.center || null;
+      if (center) {
+        center.updateWorldMatrix(true, false);
+        _hjL.copy(_hjA).add(_hjD);
+        center.worldToLocal(_hjL);
+        const base = center.worldToLocal(_hjA.clone());
+        _hjL.sub(base);
+      } else _hjL.copy(_hjD);
+      // subtracting from prevTail adds that velocity on the next integration step
+      j._prevTail.sub(_hjL);
+      if (!Number.isFinite(j._prevTail.x + j._prevTail.y + j._prevTail.z)) j._prevTail.copy(j._currentTail || j._prevTail.set(0, 0, 0));
     }
   }
 }
